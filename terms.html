@@ -1,0 +1,352 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terms of Service â€” Roam</title>
+<meta name="description" content="The terms that govern your use of Roam, a living map and life recorder." />
+<meta name="theme-color" content="#F9F6F0" />
+<link rel="canonical" href="https://roam.example/terms.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Roam" />
+<meta property="og:url" content="https://roam.example/terms.html" />
+<meta property="og:image" content="https://roam.example/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:title" content="Terms of Service — Roam" />
+
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          cream: '#F9F6F0',
+          ink: '#111827',
+          muted: '#4B5563',
+          line: '#E5E7EB',
+          brand: { DEFAULT: '#11A850', 50: '#E9F8EE', 100: '#CFF0DC', 600: '#0E9044', 700: '#0B7A39' },
+          forest: '#0B2A1C',
+        },
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+        borderRadius: { '2xl': '1rem', '3xl': '1.5rem' },
+        boxShadow: {
+          soft: '0 1px 2px rgba(17,24,39,.04), 0 10px 30px -12px rgba(17,24,39,.10)',
+          green: '0 10px 26px -10px rgba(17,168,80,.55)',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  ::selection { background: #11A850; color: #fff; }
+  :focus-visible { outline: 3px solid #11A850; outline-offset: 3px; border-radius: 999px; }
+  .balance { text-wrap: balance; }
+  .pretty { text-wrap: pretty; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+
+<body class="bg-white font-sans text-ink antialiased">
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
+
+<header class="sticky top-0 z-50 border-b border-ink/[0.06] bg-cream/85 backdrop-blur-md">
+  <div class="mx-auto flex h-20 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+    <a href="index.html#top" class="group flex items-center gap-2.5" aria-label="Roam home">
+      <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-brand shadow-green transition-transform duration-300 group-hover:-rotate-6">
+        <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="21.4" cy="13.4" r="1.9" fill="#fff" />
+        </svg>
+      </span>
+      <span class="text-[19px] font-extrabold tracking-[-0.02em] text-brand">ROAM</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden lg:block">
+      <ul class="flex items-center gap-9 text-[15px] font-medium text-ink/80">
+        <li><a href="index.html#top" class="transition-colors hover:text-brand">Home</a></li>
+        <li><a href="about.html" class="transition-colors hover:text-brand">About</a></li>
+        <li><a href="index.html#how-it-works" class="transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="transition-colors hover:text-brand">Privacy</a></li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="index.html#waitlist" class="hidden items-center rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600 sm:inline-flex">
+        Get Early Access
+      </a>
+      <button type="button" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" class="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition hover:border-ink/20 lg:hidden">
+        <span class="sr-only">Toggle navigation menu</span>
+        <svg data-icon-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <svg data-icon-close class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-ink/[0.06] bg-cream lg:hidden">
+    <nav aria-label="Mobile" class="mx-auto max-w-[1400px] px-5 py-4 sm:px-8">
+      <ul class="flex flex-col divide-y divide-ink/[0.06] text-base font-medium">
+        <li><a href="index.html#top" class="block py-3.5 transition-colors hover:text-brand">Home</a></li>
+        <li><a href="about.html" class="block py-3.5 transition-colors hover:text-brand">About</a></li>
+        <li><a href="index.html#how-it-works" class="block py-3.5 transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="block py-3.5 transition-colors hover:text-brand">Privacy</a></li>
+      </ul>
+      <a href="index.html#waitlist" class="mt-4 flex w-full items-center justify-center rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-green">Get Early Access</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="bg-cream">
+    <div class="mx-auto max-w-[1200px] px-6 pb-16 pt-20 sm:px-8 md:pb-20 md:pt-28">
+      <nav aria-label="Breadcrumb" class="mb-8">
+        <ol class="flex items-center gap-2 text-[13px] font-medium text-muted">
+          <li><a href="index.html" class="transition hover:text-brand">Home</a></li>
+          <li aria-hidden="true" class="text-gray-400">/</li>
+          <li aria-current="page" class="text-ink">Terms of Service</li>
+        </ol>
+      </nav>
+
+      <h1 class="max-w-3xl text-[clamp(2.4rem,5.2vw,4rem)] font-extrabold leading-[1.03] tracking-[-0.045em] text-ink balance">
+        Terms of Service
+      </h1>
+      <p class="mt-6 text-[15px] font-medium text-muted">Last updated: 15 December 2026</p>
+      <p class="mt-6 max-w-2xl text-[17px] leading-[1.75] text-muted pretty sm:text-[18px]">
+        These terms explain the agreement between you and Roam when you join the waitlist or use the app. Plain language wherever we can manage it.
+      </p>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-[1200px] px-6 py-16 sm:px-8 md:py-20">
+    <div class="grid gap-14 lg:grid-cols-[240px_1fr] lg:gap-16">
+
+      <nav aria-label="On this page" class="hidden lg:block">
+        <div class="sticky top-28">
+          <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">On this page</h2>
+          <ul class="mt-4 space-y-2.5 border-l border-line text-[14px]">
+            <li><a href="#acceptance" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Acceptance</a></li>
+            <li><a href="#the-service" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">The service</a></li>
+            <li><a href="#your-account" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Your account</a></li>
+            <li><a href="#content" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Your content</a></li>
+            <li><a href="#acceptable-use" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Acceptable use</a></li>
+            <li><a href="#privacy" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Location &amp; privacy</a></li>
+            <li><a href="#availability" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Availability</a></li>
+            <li><a href="#termination" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Termination</a></li>
+            <li><a href="#changes" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Changes</a></li>
+            <li><a href="#contact" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Contact</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="max-w-3xl">
+
+        <section id="acceptance" class="scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">1. Acceptance</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            By creating an account, joining the waitlist, or using Roam, you agree to these terms. If you do not agree, please do not use the service. You must be at least 16 years old to use Roam.
+          </p>
+        </section>
+
+        <section id="the-service" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">2. The service</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Roam is a living map and life recorder. It records your paths in the background, pins your photos to the places you took them, and keeps chapters of your life together on one personal map. You may share your map and individual journeys with other people.
+          </p>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Roam is not a navigation aid and must not be relied on for safety-critical routing, emergency location services, or any situation where an inaccurate location could cause harm.
+          </p>
+        </section>
+
+        <section id="your-account" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">3. Your account</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            You are responsible for keeping your account secure and for everything that happens under it. Give us accurate details, and tell us promptly if you believe someone else has access to your account.
+          </p>
+        </section>
+
+        <section id="content" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">4. Your content</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Your map, your photos, and your memories belong to you. We do not claim ownership of them. You give us only the permission we need to run the service: to store your recordings, draw your map, and deliver whatever you have chosen to share to the people you shared it with.
+          </p>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            You can export your map at any time. You can delete your account and the content in it, and we will remove it from live systems.
+          </p>
+        </section>
+
+        <section id="acceptable-use" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">5. Acceptable use</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">Please do not use Roam to:</p>
+          <ul class="mt-5 space-y-3 text-[16px] leading-[1.8] text-muted sm:text-[17px]">
+            <li class="flex gap-3"><span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Record or publish another person's location without their knowledge.</span></li>
+            <li class="flex gap-3"><span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Track someone, or encourage anyone else to track someone, using the service.</span></li>
+            <li class="flex gap-3"><span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Upload content that infringes another person's rights or breaks the law.</span></li>
+            <li class="flex gap-3"><span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Interfere with, reverse engineer, or overload the service.</span></li>
+          </ul>
+          <p class="mt-5 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Accessing private property, restricted areas, or sensitive sites while recording is your own responsibility. Roam records where you go; it does not tell you where you may go.
+          </p>
+        </section>
+
+        <section id="privacy" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">6. Location and privacy</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Roam's Privacy Zone hides the first and last 500 meters of every trip automatically. It is on by default and applies to shared maps as well. Our <a href="privacy.html" class="font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Privacy page</a> explains what we record, how we protect it, and what we never do with it.
+          </p>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Recording location requires continuous background access on your device. You can review and revoke that permission in your device settings at any time, though the map will stop updating without it.
+          </p>
+        </section>
+
+        <section id="availability" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">7. Availability and changes to the service</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            Roam is in active development. Features may change, and the service may be unavailable from time to time for maintenance or because of issues outside our control. We will do our best to give notice before anything significant changes for the worse.
+          </p>
+        </section>
+
+        <section id="termination" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">8. Termination</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            You can stop using Roam and delete your account whenever you like. We may suspend or end access if these terms are seriously or repeatedly broken, or if we are required to by law. Where we can, we will tell you why.
+          </p>
+        </section>
+
+        <section id="changes" class="mt-14 scroll-mt-28">
+          <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">9. Changes to these terms</h2>
+          <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            If we make a material change to these terms, we will update the date at the top of this page and, where the change is significant, tell you in the app or by email before it takes effect. Continuing to use Roam after that means you accept the updated terms.
+          </p>
+        </section>
+
+        <section id="contact" class="mt-14 scroll-mt-28">
+          <div class="rounded-3xl border border-line bg-cream p-8 sm:p-10">
+            <h2 class="text-[clamp(1.3rem,2.2vw,1.7rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">10. Contact</h2>
+            <p class="mt-4 text-[16px] leading-[1.8] text-muted pretty">
+              Questions about these terms? Email us and a human will read it.
+            </p>
+            <a href="mailto:legal@roam.example" class="mt-7 inline-flex items-center rounded-full bg-brand px-7 py-3.5 text-sm font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600">
+              legal@roam.example
+            </a>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="bg-forest text-white">
+  <div class="mx-auto max-w-[1200px] px-6 py-16 sm:px-8">
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <a href="index.html#top" class="flex items-center gap-2.5" aria-label="Roam home">
+          <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-white">
+            <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#11A850" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="21.4" cy="13.4" r="1.9" fill="#11A850" />
+            </svg>
+          </span>
+          <span class="text-[19px] font-extrabold tracking-[-0.02em] text-white">ROAM</span>
+        </a>
+        <p class="mt-5 max-w-xs text-[14px] leading-relaxed text-white/75">
+          A living map and life recorder. Record your paths, keep every chapter, share the journey.
+        </p>
+      </div>
+
+      <nav aria-label="Product">
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Product</h2>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="index.html#how-it-works" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Features</a></li>
+          <li><a href="privacy.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Privacy</a></li>
+          <li><a href="index.html#waitlist" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Waitlist</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Legal">
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Legal</h2>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="terms.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4" aria-current="page">Terms of Service</a></li>
+          <li><a href="privacy.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Privacy Policy</a></li>
+          <li><a href="about.html#contact" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Social</h2>
+        <ul class="mt-5 flex items-center gap-3">
+          <li>
+            <a href="https://x.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on X">
+              <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 3h3.2l-7 8 8.2 10h-6.4l-5-6.1-5.7 6.1H2.7l7.4-8.4L2.3 3h6.6l4.5 5.6L17.6 3Zm-1.1 16.1h1.8L7.6 4.8H5.7l10.8 14.3Z" /></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://instagram.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Instagram">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.1" cy="6.9" r="1.1" fill="currentColor" stroke="none" /></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://threads.net" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Threads">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c-4.9 0-8.2 3.4-8.2 8.6 0 5.4 3.2 9 8.4 9 3.9 0 6.3-1.9 6.3-4.6 0-2.4-1.8-4-4.4-4-2.4 0-3.9 1.3-3.9 2.9 0 1.3 1 2.2 2.4 2.2 1.9 0 3.4-1.6 3.4-4.5 0-2.6-1.5-4.4-4.3-4.4" /></svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-7 text-[13px] text-white/70 sm:flex-row">
+      <p>&copy; 2026 Roam. All rights reserved.</p>
+      <p class="flex items-center gap-2">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5V7.8a4 4 0 0 1 8 0v2.7" /><rect x="3" y="10.5" width="11" height="8.5" rx="2.5" /></svg>
+        Privacy Zone on by default.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var toggle = document.querySelector('[data-nav-toggle]');
+    var menu = document.getElementById('mobile-menu');
+    var iconOpen = toggle && toggle.querySelector('[data-icon-open]');
+    var iconClose = toggle && toggle.querySelector('[data-icon-close]');
+
+    if (toggle && menu) {
+      toggle.addEventListener('click', function () {
+        var isOpen = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', String(!isOpen));
+        menu.classList.toggle('hidden', isOpen);
+        iconOpen.classList.toggle('hidden', !isOpen);
+        iconClose.classList.toggle('hidden', isOpen);
+      });
+
+      menu.addEventListener('click', function (event) {
+        if (event.target.closest('a')) {
+          toggle.setAttribute('aria-expanded', 'false');
+          menu.classList.add('hidden');
+          iconOpen.classList.remove('hidden');
+          iconClose.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>

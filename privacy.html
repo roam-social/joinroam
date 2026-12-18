@@ -1,0 +1,451 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy â€” Roam</title>
+<meta name="description" content="How Roam protects your location: the Privacy Zone hides the first and last 500 meters of every trip, on by default, for everyone." />
+<meta name="theme-color" content="#F9F6F0" />
+<link rel="canonical" href="https://roam.example/privacy.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Roam" />
+<meta property="og:url" content="https://roam.example/privacy.html" />
+<meta property="og:image" content="https://roam.example/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:title" content="Privacy — Roam" />
+
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          cream: '#F9F6F0',
+          ink: '#111827',
+          muted: '#4B5563',
+          line: '#E5E7EB',
+          brand: { DEFAULT: '#11A850', 50: '#E9F8EE', 100: '#CFF0DC', 600: '#0E9044', 700: '#0B7A39' },
+          forest: '#0B2A1C',
+        },
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+        borderRadius: { '2xl': '1rem', '3xl': '1.5rem' },
+        boxShadow: {
+          soft: '0 1px 2px rgba(17,24,39,.04), 0 10px 30px -12px rgba(17,24,39,.10)',
+          lift: '0 2px 6px rgba(17,24,39,.05), 0 24px 48px -20px rgba(17,24,39,.18)',
+          green: '0 10px 26px -10px rgba(17,168,80,.55)',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  ::selection { background: #11A850; color: #fff; }
+  :focus-visible { outline: 3px solid #11A850; outline-offset: 3px; border-radius: 999px; }
+  .balance { text-wrap: balance; }
+  .pretty { text-wrap: pretty; }
+  .prose-roam h2 { scroll-margin-top: 6rem; }
+  .prose-roam p { color: #4B5563; line-height: 1.8; }
+  .prose-roam ul { color: #4B5563; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+
+<body class="bg-white font-sans text-ink antialiased">
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
+
+<header class="sticky top-0 z-50 border-b border-ink/[0.06] bg-cream/85 backdrop-blur-md">
+  <div class="mx-auto flex h-20 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+    <a href="index.html#top" class="group flex items-center gap-2.5" aria-label="Roam home">
+      <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-brand shadow-green transition-transform duration-300 group-hover:-rotate-6">
+        <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="21.4" cy="13.4" r="1.9" fill="#fff" />
+        </svg>
+      </span>
+      <span class="text-[19px] font-extrabold tracking-[-0.02em] text-brand">ROAM</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden lg:block">
+      <ul class="flex items-center gap-9 text-[15px] font-medium text-ink/80">
+        <li><a href="index.html#top" class="transition-colors hover:text-brand">Home</a></li>
+        <li><a href="about.html" class="transition-colors hover:text-brand">About</a></li>
+        <li><a href="index.html#how-it-works" class="transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="transition-colors hover:text-brand" aria-current="page">Privacy</a></li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="index.html#waitlist" class="hidden items-center rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600 sm:inline-flex">
+        Get Early Access
+      </a>
+      <button type="button" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" class="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition hover:border-ink/20 lg:hidden">
+        <span class="sr-only">Toggle navigation menu</span>
+        <svg data-icon-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <svg data-icon-close class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-ink/[0.06] bg-cream lg:hidden">
+    <nav aria-label="Mobile" class="mx-auto max-w-[1400px] px-5 py-4 sm:px-8">
+      <ul class="flex flex-col divide-y divide-ink/[0.06] text-base font-medium">
+        <li><a href="index.html#top" class="block py-3.5 transition-colors hover:text-brand">Home</a></li>
+        <li><a href="about.html" class="block py-3.5 transition-colors hover:text-brand">About</a></li>
+        <li><a href="index.html#how-it-works" class="block py-3.5 transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="block py-3.5 transition-colors hover:text-brand" aria-current="page">Privacy</a></li>
+      </ul>
+      <a href="index.html#waitlist" class="mt-4 flex w-full items-center justify-center rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-green">Get Early Access</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Header -->
+  <section class="bg-cream">
+    <div class="mx-auto max-w-[1200px] px-6 pb-16 pt-20 sm:px-8 md:pb-20 md:pt-28">
+      <nav aria-label="Breadcrumb" class="mb-8">
+        <ol class="flex items-center gap-2 text-[13px] font-medium text-muted">
+          <li><a href="index.html" class="transition hover:text-brand">Home</a></li>
+          <li aria-hidden="true" class="text-gray-400">/</li>
+          <li aria-current="page" class="text-ink">Privacy</li>
+        </ol>
+      </nav>
+
+      <p class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700 ring-1 ring-inset ring-brand/15">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3.2 4.6 6.4v5.1c0 4.3 3.1 8 7.4 9.3 4.3-1.3 7.4-5 7.4-9.3V6.4Z" /><path d="m9 12 2.1 2.1L15.2 10" />
+        </svg>
+        Privacy Zone
+      </p>
+
+      <h1 class="mt-7 max-w-4xl text-[clamp(2.4rem,5.2vw,4rem)] font-extrabold leading-[1.03] tracking-[-0.045em] text-ink balance">
+        Built for your real life.
+      </h1>
+
+      <p class="mt-7 max-w-2xl text-[17px] leading-[1.75] text-muted pretty sm:text-[19px]">
+        To truly explore, you have to feel safe. Roam keeps the first and last 500 meters of every trip private by default, and gives you a map you can hand to a friend without thinking twice.
+      </p>
+    </div>
+  </section>
+
+  <!-- Three promises -->
+  <section class="bg-white">
+    <div class="mx-auto max-w-[1200px] px-6 pt-16 sm:px-8 md:pt-20">
+      <ul class="grid gap-5 sm:grid-cols-3">
+        <li class="rounded-3xl border border-line bg-cream p-7">
+          <svg class="h-6 w-6 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4.5" y="10.5" width="15" height="10" rx="3" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+          </svg>
+          <h2 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">On by default</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">Nobody has to switch it on. Privacy is the starting state, not an advanced setting.</p>
+        </li>
+        <li class="rounded-3xl border border-line bg-cream p-7">
+          <svg class="h-6 w-6 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1" />
+          </svg>
+          <h2 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">Automatic</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">Roam trims the ends of each trip as it records. There is no habit to build and no button to forget.</p>
+        </li>
+        <li class="rounded-3xl border border-line bg-cream p-7">
+          <svg class="h-6 w-6 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /><circle cx="12" cy="10" r="2.4" />
+          </svg>
+          <h2 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">Yours to share</h2>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">You decide which journeys a friend sees, and nothing is public unless you make it so.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Body -->
+  <div class="mx-auto max-w-[1200px] px-6 py-16 sm:px-8 md:py-20">
+    <div class="grid gap-14 lg:grid-cols-[240px_1fr] lg:gap-16">
+
+      <nav aria-label="On this page" class="hidden lg:block">
+        <div class="sticky top-28">
+          <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">On this page</h2>
+          <ul class="mt-4 space-y-2.5 border-l border-line text-[14px]">
+            <li><a href="#studio" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">The Privacy Zone</a></li>
+            <li><a href="#studio-2" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">What Roam records</a></li>
+            <li><a href="#sharing" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Sharing</a></li>
+            <li><a href="#your-data" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Your data, your call</a></li>
+            <li><a href="#never" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">What we never do</a></li>
+            <li><a href="#contact" class="block border-l-2 border-transparent pl-4 text-muted transition hover:border-brand hover:text-brand">Contact</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="prose-roam max-w-3xl">
+
+        <section id="studio">
+          <h2 class="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">The Privacy Zone</h2>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            Every trip has a beginning and an end, and those two points are almost always the same two places: your home and your workplace. That is exactly the information a location map should never expose.
+          </p>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            So Roam hides the first and last 500 meters of every trip, automatically. The middle of the journey stays on your map in detail. The ends fade out, so your daily routines stay completely private.
+          </p>
+
+          <div class="mt-8 overflow-hidden rounded-3xl border border-line bg-cream">
+            <div class="relative aspect-[720/560] w-full">
+              <img src="map-privacy.svg" alt="" aria-hidden="true" width="720" height="560" loading="lazy" decoding="async"
+                   class="h-full w-full object-cover" />
+
+              <svg class="absolute inset-0 h-full w-full" viewBox="0 0 720 560" preserveAspectRatio="xMidYMid slice"
+                   role="img" aria-labelledby="map-title map-desc">
+                <title id="map-title">A city map showing a route with its first and last 500 metres protected</title>
+                <desc id="map-desc">A long green route crosses a street map. Grey dashed circles mark the protected zones at the start and the end. Inside those circles the route is greyed and blurred, so home and the destination stay private. Photographs are pinned along the visible middle of the route.</desc>
+                <defs>
+                  <filter id="pVeil" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="5" />
+                  </filter>
+                  <filter id="pinShadow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#111827" flood-opacity="0.22" />
+                  </filter>
+                  <clipPath id="pp1"><circle cx="198.5" cy="367.5" r="26" /></clipPath>
+                  <clipPath id="pp2"><circle cx="363.6" cy="276.7" r="26" /></clipPath>
+                  <clipPath id="pp3"><circle cx="499.9" cy="147.7" r="26" /></clipPath>
+                </defs>
+
+                <g>
+                  <circle cx="101.0" cy="487.7" r="64" fill="#6B7280" fill-opacity="0.13" />
+                  <circle cx="101.0" cy="487.7" r="64" fill="none" stroke="#6B7280" stroke-opacity="0.55"
+                          stroke-width="2" stroke-dasharray="7 6" />
+                  <circle cx="637.3" cy="80.3" r="64" fill="#6B7280" fill-opacity="0.13" />
+                  <circle cx="637.3" cy="80.3" r="64" fill="none" stroke="#6B7280" stroke-opacity="0.55"
+                          stroke-width="2" stroke-dasharray="7 6" />
+                </g>
+
+                <g filter="url(#pVeil)" opacity="0.95">
+                  <path d="M101.0 487.7 L109.9 424.3" fill="none" stroke="#9CA3AF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M573.9 71.4 L554.4 68.7 L637.3 80.3" fill="none" stroke="#9CA3AF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+                <path d="M109.9 424.3 L111.4 413.4 L190.4 424.5 L201.5 346.0 L279.3 357.0 L290.6 277.1 L362.1 287.1 L372.7 211.8 L455.3 223.4 L466.6 143.0 L542.4 153.6 L554.4 68.7 L573.9 71.4" fill="none" stroke="#11A850" stroke-width="7"
+                      stroke-linecap="round" stroke-linejoin="round" />
+
+                <g>
+                  <circle cx="101.0" cy="487.7" r="20" fill="#fff" stroke="#9CA3AF" stroke-width="2.5" />
+                  <path d="M93.0 488.7 L101.0 480.7 L109.0 488.7" fill="none" stroke="#4B5563"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M96.0 486.7 L96.0 494.7 L106.0 494.7 L106.0 486.7" fill="none"
+                        stroke="#4B5563" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+
+                <g>
+                  <circle cx="637.3" cy="80.3" r="20" fill="#fff" stroke="#11A850" stroke-width="2.5" />
+                  <path d="M632.3 88.3 L632.3 72.3" fill="none" stroke="#11A850"
+                        stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M632.3 72.3 L644.3 72.3 L641.3 77.3 L644.3 82.3 L632.3 82.3 Z"
+                        fill="#11A850" />
+                </g>
+
+                <g class="privacy-pin" style="--d:1.4s" filter="url(#pinShadow)">
+                  <circle cx="198.5" cy="367.5" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="172.5" y="341.5" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp1)" />
+                </g>
+                <g class="privacy-pin" style="--d:1.6s" filter="url(#pinShadow)">
+                  <circle cx="363.6" cy="276.7" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="337.6" y="250.7" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp2)" />
+                </g>
+                <g class="privacy-pin" style="--d:1.9s" filter="url(#pinShadow)">
+                  <circle cx="499.9" cy="147.7" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="473.9" y="121.7" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp3)" />
+                </g>
+
+                <g font-family="Inter, sans-serif">
+                  <rect x="176" y="466" width="176" height="32" rx="16" fill="#FFFFFF" stroke="#E5E7EB" />
+                  <circle cx="195" cy="482" r="8.5" fill="#9CA3AF" />
+                  <rect x="191.8" y="480.8" width="6.4" height="5" rx="1.4" fill="none" stroke="#fff" stroke-width="1.3" />
+                  <path d="M193.2 480.8v-1.3a1.8 1.8 0 0 1 3.6 0v1.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" />
+                  <text x="212" y="486.5" font-size="12.5" font-weight="600" fill="#4B5563">Home &mdash; hidden</text>
+
+                  <rect x="398" y="58" width="158" height="32" rx="16" fill="#FFFFFF" stroke="#E5E7EB" />
+                  <circle cx="417" cy="74" r="4.6" fill="#11A850" />
+                  <text x="431" y="78.5" font-size="12.5" font-weight="600" fill="#4B5563">Journey end</text>
+
+                  <text x="43.0" y="413.7" font-size="10" font-weight="600" fill="#6B7280" fill-opacity=".8" letter-spacing=".8">PROTECTED 500 m</text>
+                  <text x="637.3" y="160.3" font-size="10" font-weight="600" fill="#6B7280" fill-opacity=".8" letter-spacing=".8" text-anchor="middle">PROTECTED 500 m</text>
+                </g>
+              </svg>
+            </div>
+            <p class="border-t border-line bg-white/60 px-6 py-3.5 text-[12.5px] font-medium text-muted">
+              Roughly the shape of every recorded trip: detailed in the middle, protected at both ends.
+            </p>
+          </div>
+        </section>
+
+        <section id="studio-2" class="mt-16">
+          <h2 class="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">What Roam records</h2>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            Roam runs quietly in the background and records your paths. There is no start button and no stop button, because a life is not something you remember to switch on. To draw that map we process:
+          </p>
+          <ul class="mt-5 space-y-3 text-[16px] sm:text-[17px]">
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span><strong class="font-semibold text-ink">Location traces</strong> you travel, used to draw your paths and chapters.</span></li>
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span><strong class="font-semibold text-ink">Photos</strong> you take, and the location each one was taken at.</span></li>
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span><strong class="font-semibold text-ink">Your account details</strong>, so your map stays yours across devices.</span></li>
+          </ul>
+          <p class="mt-5 text-[16px] sm:text-[17px]">
+            We do not build advertising profiles, and we do not sell location data. There are no tracking metrics in the product, and no engagement analytics designed to keep you scrolling.
+          </p>
+        </section>
+
+        <section id="sharing" class="mt-16">
+          <h2 class="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">Sharing</h2>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            A map is personal, and it is only worth sharing on your terms. You can share your map, or a single journey on it, with friends. Anything you have not shared stays private, and a share can be withdrawn at any time.
+          </p>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            Shared maps use the same Privacy Zone treatment, so the ends of your trips stay hidden from the people you send them to.
+          </p>
+        </section>
+
+        <section id="your-data" class="mt-16">
+          <h2 class="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">Your data, your call</h2>
+          <p class="mt-4 text-[16px] sm:text-[17px]">
+            You can export your map at any time, and you can delete your account and everything in it. Deletion is a real deletion, not a hidden flag. If you want a chapter removed from the map without deleting everything, you can remove that chapter on its own.
+          </p>
+        </section>
+
+        <section id="never" class="mt-16">
+          <h2 class="text-[clamp(1.5rem,2.6vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">What we never do</h2>
+          <ul class="mt-5 space-y-3 text-[16px] sm:text-[17px]">
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Sell your location data, or hand it to advertisers.</span></li>
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Rank your travels against anyone else's.</span></li>
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Publish a journey you have not chosen to share.</span></li>
+            <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span><span>Keep recording after you have asked us to stop.</span></li>
+          </ul>
+        </section>
+
+        <section id="contact" class="mt-16 scroll-mt-24">
+          <div class="rounded-3xl border border-line bg-cream p-8 sm:p-10">
+            <h2 class="text-[clamp(1.4rem,2.4vw,1.8rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink">Still have a question?</h2>
+            <p class="mt-4 text-[16px] leading-relaxed text-muted pretty">
+              If something about your location data worries you, tell us. We would rather answer it than have you wonder.
+            </p>
+            <a href="mailto:privacy@roam.example" class="mt-7 inline-flex items-center rounded-full bg-brand px-7 py-3.5 text-sm font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600">
+              privacy@roam.example
+            </a>
+            <p class="mt-5 text-[13px] text-muted">This page describes how Roam handles location and photo data. For the full legal document, see the <a href="terms.html" class="font-semibold text-brand underline underline-offset-4">Terms of Service</a>.</p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="bg-forest text-white">
+  <div class="mx-auto max-w-[1200px] px-6 py-16 sm:px-8">
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <a href="index.html#top" class="flex items-center gap-2.5" aria-label="Roam home">
+          <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-white">
+            <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#11A850" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="21.4" cy="13.4" r="1.9" fill="#11A850" />
+            </svg>
+          </span>
+          <span class="text-[19px] font-extrabold tracking-[-0.02em] text-white">ROAM</span>
+        </a>
+        <p class="mt-5 max-w-xs text-[14px] leading-relaxed text-white/75">
+          A living map and life recorder. Record your paths, keep every chapter, share the journey.
+        </p>
+      </div>
+
+      <nav aria-label="Product">
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Product</h2>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="index.html#how-it-works" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Features</a></li>
+          <li><a href="privacy.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Privacy</a></li>
+          <li><a href="index.html#waitlist" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Waitlist</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Legal">
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Legal</h2>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="terms.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Terms of Service</a></li>
+          <li><a href="privacy.html" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Privacy Policy</a></li>
+          <li><a href="about.html#contact" class="text-white/85 transition hover:text-white hover:underline underline-offset-4">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Social</h2>
+        <ul class="mt-5 flex items-center gap-3">
+          <li>
+            <a href="https://x.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on X">
+              <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 3h3.2l-7 8 8.2 10h-6.4l-5-6.1-5.7 6.1H2.7l7.4-8.4L2.3 3h6.6l4.5 5.6L17.6 3Zm-1.1 16.1h1.8L7.6 4.8H5.7l10.8 14.3Z" /></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://instagram.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Instagram">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.1" cy="6.9" r="1.1" fill="currentColor" stroke="none" /></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://threads.net" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Threads">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c-4.9 0-8.2 3.4-8.2 8.6 0 5.4 3.2 9 8.4 9 3.9 0 6.3-1.9 6.3-4.6 0-2.4-1.8-4-4.4-4-2.4 0-3.9 1.3-3.9 2.9 0 1.3 1 2.2 2.4 2.2 1.9 0 3.4-1.6 3.4-4.5 0-2.6-1.5-4.4-4.3-4.4" /></svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-7 text-[13px] text-white/70 sm:flex-row">
+      <p>&copy; 2026 Roam. All rights reserved.</p>
+      <p class="flex items-center gap-2">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5V7.8a4 4 0 0 1 8 0v2.7" /><rect x="3" y="10.5" width="11" height="8.5" rx="2.5" /></svg>
+        Privacy Zone on by default.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var toggle = document.querySelector('[data-nav-toggle]');
+    var menu = document.getElementById('mobile-menu');
+    var iconOpen = toggle && toggle.querySelector('[data-icon-open]');
+    var iconClose = toggle && toggle.querySelector('[data-icon-close]');
+
+    if (toggle && menu) {
+      toggle.addEventListener('click', function () {
+        var isOpen = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', String(!isOpen));
+        menu.classList.toggle('hidden', isOpen);
+        iconOpen.classList.toggle('hidden', !isOpen);
+        iconClose.classList.toggle('hidden', isOpen);
+      });
+
+      menu.addEventListener('click', function (event) {
+        if (event.target.closest('a')) {
+          toggle.setAttribute('aria-expanded', 'false');
+          menu.classList.add('hidden');
+          iconOpen.classList.remove('hidden');
+          iconClose.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>

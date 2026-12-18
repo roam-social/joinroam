@@ -1,0 +1,21 @@
+﻿# unused / older assets kept in the folder
+Roam web beta.html
+tokyo-map.svg
+tokyo-city.webp
+tokyo-city.json
+tokyo-tower.svg
+tokyo-tower.json
+tokyo-walks.json
+tokyo-wide.json
+privacy-overlay.json
+landmarks.json
+tokyo-shiba.jpg
+tokyo-shiba_park.jpg
+tokyo-zojo.jpg
+tokyo-zojoji.jpg
+tokyo-hamamatsucho.jpg
+tokyo-tokyo_tower.jpg
+
+# OS junk
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Roam — A living map for your journeys</title>
+<meta name="description" content="Roam is a living map and life recorder. Every path you walk, every photo you take, and the joy of sharing it with friends. Privacy Zone hides the first and last 500 meters of every trip. Launching soon." />
+<meta name="theme-color" content="#F9F6F0" />
+<link rel="canonical" href="https://roam.example/" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Roam" />
+<meta property="og:url" content="https://roam.example/" />
+<meta property="og:title" content="Roam — Explore together." />
+<meta property="og:description" content="A living map for your journeys. Record your life, explore the world, and keep it all in one place." />
+<meta property="og:image" content="https://roam.example/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Roam — Explore together. A living map for your journeys." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Roam — Explore together." />
+<meta name="twitter:description" content="A living map for your journeys. Record your life, explore the world, and keep it all in one place." />
+<meta name="twitter:image" content="https://roam.example/og-image.png" />
+
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://images.unsplash.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          cream: '#F9F6F0',
+          ink: '#111827',
+          muted: '#4B5563',
+          line: '#E5E7EB',
+          forest: '#0B2A1C',
+          brand: {
+            DEFAULT: '#11A850',
+            50: '#E9F8EE',
+            100: '#CFF0DC',
+            600: '#0E9044',
+            700: '#0B7A39',
+          },
+        },
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        },
+        borderRadius: { '2xl': '1rem', '3xl': '1.5rem' },
+        boxShadow: {
+          soft: '0 1px 2px rgba(17,24,39,.04), 0 10px 30px -12px rgba(17,24,39,.10)',
+          lift: '0 2px 6px rgba(17,24,39,.05), 0 24px 48px -20px rgba(17,24,39,.18)',
+          green: '0 10px 26px -10px rgba(17,168,80,.45)',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+  ::selection { background: #11A850; color: #fff; }
+  :focus-visible { outline: 3px solid #11A850; outline-offset: 3px; border-radius: 999px; }
+  .balance { text-wrap: balance; }
+  .pretty { text-wrap: pretty; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  summary::-webkit-details-marker { display: none; }
+
+  /* Hero globe: journeys draw outward, then the photos pin in */
+  .globe-arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: arcDraw 1.05s cubic-bezier(.4,.05,.3,1) forwards;
+    animation-delay: var(--d, .5s);
+  }
+  @keyframes arcDraw { to { stroke-dashoffset: 0; } }
+
+  .globe-pin {
+    opacity: 0;
+    transform: translateY(10px);
+    animation: pinIn .55s cubic-bezier(.2,.8,.3,1) forwards;
+    animation-delay: var(--d, 2s);
+  }
+  @keyframes pinIn { to { opacity: 1; transform: translateY(0); } }
+
+  /* the veil only covers the first and last 12% of a route, so it never haloes the green middle */
+  .veil-path { stroke-dasharray: 12 76 12; }
+  /* static middle-only route, for the maps that do not animate */
+  .map-shown { stroke-dasharray: 76 24; stroke-dashoffset: -12; }
+
+  /* scroll zoom: transform/opacity only, so it stays on the compositor */
+  [data-zoom-world], [data-zoom-city] { backface-visibility: hidden; }
+  [data-walk] { stroke-dasharray: var(--len, 1); stroke-dashoffset: var(--len, 1); }
+
+  /* scrolling feed inside the phone mockup */
+  @keyframes feedScroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+  .feed-track { animation: feedScroll 24s linear infinite; }
+  .feed-track:hover { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .feed-track { animation: none; } }
+
+  .map-bg { background-image: url("map-mini.svg"); background-size: cover; background-position: center; }
+  .privacy-pin { opacity: 0; transform: translateY(8px); animation: pinIn .5s cubic-bezier(.2,.8,.3,1) forwards; animation-delay: var(--d, 1s); }
+  .landmark-pin { opacity: 0; transform: translateY(8px); animation: pinIn .5s cubic-bezier(.2,.8,.3,1) forwards; animation-delay: var(--d, 1s); }
+
+  /* the map has no hard edge: it fades into the page under the words */
+  .map-veil { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 34%, #000 100%);
+              mask-image: linear-gradient(to right, transparent 0%, #000 34%, #000 100%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .globe-arc { animation: none; stroke-dashoffset: 0; }
+    .globe-pin { animation: none; opacity: 1; transform: none; }
+    .globe-arc, .globe-pin { animation-delay: 0s !important; }
+  }
+</style>
+</head>
+
+<body class="bg-cream font-sans text-ink antialiased">
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
+
+<!-- ============ NAV ============ -->
+<header class="sticky top-0 z-50 border-b border-ink/[0.06] bg-cream/85 backdrop-blur-md">
+  <div class="mx-auto flex h-20 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+
+    <a href="index.html#top" class="group flex items-center gap-2.5" aria-label="Roam home">
+      <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-brand shadow-green transition-transform duration-300 group-hover:-rotate-6">
+        <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="21.4" cy="13.4" r="1.9" fill="#fff" />
+        </svg>
+      </span>
+      <span class="text-[19px] font-extrabold tracking-[-0.02em] text-brand">ROAM</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden lg:block">
+      <ul class="flex items-center gap-9 text-[15px] font-medium text-ink/80">
+        <li><a href="#top" class="transition-colors hover:text-brand" aria-current="page">Home</a></li>
+        <li><a href="about.html" class="transition-colors hover:text-brand">About</a></li>
+        <li><a href="#how-it-works" class="transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="transition-colors hover:text-brand">Privacy</a></li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="#waitlist" class="hidden items-center rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600 sm:inline-flex">
+        Get Early Access
+      </a>
+      <button type="button" data-nav-toggle aria-expanded="false" aria-controls="mobile-menu" class="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition hover:border-ink/20 lg:hidden">
+        <span class="sr-only">Toggle navigation menu</span>
+        <svg data-icon-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg data-icon-close class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-ink/[0.06] bg-cream lg:hidden">
+    <nav aria-label="Mobile" class="mx-auto max-w-[1400px] px-5 py-4 sm:px-8">
+      <ul class="flex flex-col divide-y divide-ink/[0.06] text-base font-medium">
+        <li><a href="#top" class="block py-3.5 transition-colors hover:text-brand" aria-current="page">Home</a></li>
+        <li><a href="about.html" class="block py-3.5 transition-colors hover:text-brand">About</a></li>
+        <li><a href="#how-it-works" class="block py-3.5 transition-colors hover:text-brand">How it works</a></li>
+        <li><a href="privacy.html" class="block py-3.5 transition-colors hover:text-brand">Privacy</a></li>
+      </ul>
+      <a href="#waitlist" class="mt-4 flex w-full items-center justify-center rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-green">
+        Get Early Access
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ 1. HERO ============ -->
+  <section id="top" class="relative bg-cream">
+    <div class="mx-auto grid max-w-[1500px] gap-10 px-6 sm:px-10 lg:h-[152svh] lg:grid-cols-[0.63fr_1fr] lg:items-start lg:gap-14 lg:px-[5vw]">
+
+      <!-- words -->
+      <div class="order-1 flex items-center lg:sticky lg:top-0 lg:h-[100svh]">
+        <div class="w-full max-w-[540px] py-14 lg:py-0">
+
+          <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700 ring-1 ring-inset ring-brand/15">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /><circle cx="12" cy="10" r="2.4" />
+            </svg>
+            The Social Map
+          </span>
+
+          <h1 class="mt-7 text-[clamp(2.5rem,4.4vw,4.1rem)] font-extrabold leading-[0.98] tracking-[-0.045em] text-ink balance">
+            Explore<br class="hidden sm:block" /> together.
+          </h1>
+
+          <p class="mt-7 max-w-[32rem] text-[17px] leading-[1.7] text-muted pretty sm:text-[18px]">
+            Roam is a living map for your journeys. Every path you walk, every photo you take, and the joy of sharing it with friends. Record your life, explore the world, and keep it all in one place.
+          </p>
+
+          <div class="mt-9 max-w-md">
+            <form data-waitlist action="#" method="post" class="flex flex-col gap-3 sm:flex-row">
+              <div class="hidden" aria-hidden="true">
+                <label for="hero-gotcha">Leave this field empty</label>
+                <input id="hero-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+              <div class="sm:flex-1">
+                <label for="hero-email" class="sr-only">Email address</label>
+                <input id="hero-email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"
+                  class="h-14 w-full rounded-full border border-line bg-white px-6 text-[15px] text-ink shadow-sm transition placeholder:text-gray-400 hover:border-ink/20 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15" />
+              </div>
+              <button type="submit" class="h-14 shrink-0 rounded-full bg-brand px-8 text-[15px] font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600 active:translate-y-0">
+                Join Waitlist
+              </button>
+            </form>
+
+            <div data-waitlist-status role="status" class="hidden mt-3 rounded-2xl bg-brand-50 px-5 py-4">
+              <p data-status-text class="text-sm font-medium text-brand-700"></p>
+              <button type="button" data-waitlist-reset class="mt-1.5 text-[12.5px] font-semibold text-brand-700 underline underline-offset-4 hover:text-brand">Use a different email</button>
+            </div>
+
+            <p class="mt-3 text-[13px] text-muted">Launching soon. One email when it's ready.</p>
+            <noscript><p class="mt-2 text-[13px] font-medium text-muted">JavaScript is off — email us at <a href="mailto:hello@roam.example" class="font-semibold text-brand underline underline-offset-4">hello@roam.example</a> and we'll add you.</p></noscript>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- the screen: one framed panel, zooming from world to city inside it -->
+      <div class="order-2 flex items-center justify-center overflow-hidden lg:sticky lg:top-0 lg:h-[100svh]">
+        <div class="relative aspect-[11/10] w-full max-w-[800px]">
+
+          <div data-zoom-world class="absolute inset-0 will-change-transform" style="transform-origin:74% 48%">
+            <img src="globe.webp" alt="" aria-hidden="true" width="1800" height="2200" fetchpriority="high" decoding="async"
+                 class="absolute inset-0 h-full w-full object-cover" />
+          <svg class="absolute inset-0 h-full w-full" viewBox="0 0 900 1100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <clipPath id="sp1"><circle cx="238.7" cy="392.2" r="24" /></clipPath>
+              <clipPath id="sp2"><circle cx="241.4" cy="451.8" r="24" /></clipPath>
+              <clipPath id="sp3"><circle cx="554.7" cy="592.2" r="24" /></clipPath>
+              <clipPath id="sp4"><circle cx="753.8" cy="400.1" r="24" /></clipPath>
+              <filter id="spShadow" x="-60%" y="-60%" width="220%" height="220%">
+                <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#111827" flood-opacity="0.24" />
+              </filter>
+            </defs>
+            <g fill="none" stroke="#11A850" stroke-width="2.4" stroke-linecap="round" opacity="0.5">
+              <path d="M238.7 392.2 Q240.05 422.0 241.4 451.8" />
+              <path d="M241.4 451.8 Q399 519 554.7 592.2" />
+              <path d="M554.7 592.2 Q680 484 753.8 400.1" />
+            </g>
+            <g filter="url(#spShadow)">
+              <g class="landmark-pin" style="--d:1.1s">
+                <circle cx="238.7" cy="392.2" r="24" fill="#fff" />
+                <image href="landmark-eiffel.jpg" x="214.7" y="368.2" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#sp1)" />
+              </g>
+              <g class="landmark-pin" style="--d:1.4s">
+                <circle cx="241.4" cy="451.8" r="24" fill="#fff" />
+                <image href="landmark-colosseum.jpg" x="217.4" y="427.8" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#sp2)" />
+              </g>
+              <g class="landmark-pin" style="--d:1.6s">
+                <circle cx="554.7" cy="592.2" r="24" fill="#fff" />
+                <image href="landmark-taj.jpg" x="530.7" y="568.2" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#sp3)" />
+              </g>
+              <g class="landmark-pin" style="--d:1.9s">
+                <circle cx="753.8" cy="400.1" r="24" fill="#fff" />
+                <image href="landmark-tokyo.jpg" x="729.8" y="376.1" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#sp4)" />
+              </g>
+            </g>
+          </svg>
+            <div class="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-2xl border border-white/70 bg-white/85 px-4 py-3 shadow-soft backdrop-blur-md">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /><circle cx="12" cy="10" r="2.4" />
+                </svg>
+              </span>
+              <div class="min-w-0">
+                <p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+                  <span class="relative flex h-1.5 w-1.5" aria-hidden="true">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75"></span>
+                    <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand"></span>
+                  </span>
+                  Recording path
+                </p>
+                <p class="mt-0.5 text-[13px] font-semibold leading-tight text-ink">Live Map</p>
+              </div>
+            </div>
+          </div>
+
+          <div data-zoom-city class="absolute inset-0 overflow-hidden rounded-[2rem] opacity-0 will-change-transform" style="transform-origin:74% 48%">
+            <img src="tokyo-wide.svg" alt="A map of Tokyo with a recorded journey running between Shibuya, the Imperial Palace, Tokyo Tower and the Skytree"
+                 class="absolute inset-0 h-full w-full object-cover" width="1200" height="1008" loading="lazy" decoding="async" />
+
+            <svg class="absolute inset-0 h-full w-full" viewBox="0 0 1200 1008" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <clipPath id="tp1"><circle cx="330" cy="608" r="32" /></clipPath>
+                <clipPath id="tp2"><circle cx="615" cy="435" r="30" /></clipPath>
+                <clipPath id="tp3"><circle cx="575" cy="614" r="38" /></clipPath>
+                <clipPath id="tp4"><circle cx="931" cy="268" r="32" /></clipPath>
+                <filter id="cityPinShadow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#111827" flood-opacity="0.28" />
+                </filter>
+              </defs>
+
+              <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path data-walk d="M340 606 L340 607 L340 608 L340 609 L341 609 L341 609 L342 612 L343 616 L344 617 L345 618 L345 619 L350 625 L350 625 L351 626 L352 627 L354 628 L355 629 L357 631 L360 633 L360 634 L362 636 L363 637 L363 637 L364 638 L364 638 L365 640 L367 642 L367 642 L368 643 L369 644 L370 645 L371 645 L372 646 L372 647 L373 648 L373 648 L374 649 L374 650 L375 650 L375 651 L375 652 L375 653 L375 653 L376 654 L376 654 L376 657 L376 657 L376 659 L376 660 L376 661 L376 662 L376 662 L377 663 L377 664 L377 665 L378 666 L379 667 L379 668 L380 669 L381 670 L382 671 L383 672 L383 673 L389 679 L388 679 L388 680 L386 681 L386 681 L386 681 L386 681 L385 682 L385 682 L383 683 L382 684 L383 685 L386 688 L386 688 L386 689 L390 692 L390 693 L390 693 L390 693 L391 694 L393 697 L394 697 L394 697 L395 698 L395 698 L396 698 L406 700 L407 700 L408 700 L414 701 L415 701 L416 701 L416 701 L417 702 L418 702 L421 702 L424 703 L425 703 L431 704 L432 704 L433 704 L440 706 L440 706 L444 706 L446 707 L446 707 L446 708 L446 708 L445 709 L444 711 L443 714 L442 715 L441 716 L440 717 L440 718 L440 718 L436 724 L435 725 L435 725 L434 726 L433 727 L432 728 L431 728 L431 729 L425 733 L423 735 L421 737 L420 740 L420 741 L419 746 L419 753 L419 754 L419 755 L420 756 L420 756 L420 758 L422 760 L423 762 L428 768 L429 769 L430 770 L431 771 L433 774 L433 774 L434 775 L434 776 L434 776 L434 776 L435 778 L436 779 L436 780 L436 781 L438 788 L439 791 L439 792 L440 793 L440 795 L440 797 L441 798 L441 799 L440 803 L440 805 L440 806 L439 807 L437 811 L437 813 L436 813 L435 815 L435 816 L434 819 L433 820 L433 820 L433 822 L432 824 L432 825 L431 829 L431 829 L431 830 L430 831 L430 831 L430 832 L430 833 L429 835 L428 837 L427 838 L427 839 L426 839 L426 840 L424 842 L424 843 L424 844 L423 845 L423 847 L423 848 L424 848 L424 856 L424 856 L425 862 L425 864 L426 868 L426 870 L426 871 L426 872 L426 873 L421 877 L420 878 L420 878 L419 878 L416 881 L415 881 L414 882 L412 883 L413 882 L416 880 L422 876 L424 874 L425 874 L426 873 L426 873 L427 872 L427 872 L427 872 L427 871 L427 871 L427 870 L427 870 L427 869 L427 868 L427 865 L426 862 L426 860 L426 858 L425 857 L424 849 L424 848 L424 847 L424 846 L424 846 L424 845 L425 845 L425 844 L425 844 L425 843 L426 842 L429 837 L429 836 L430 835 L430 834 L431 832 L433 825 L433 823 L434 820 L435 819 L440 808 L440 807 L440 806 L441 805 L441 804 L441 803 L441 800 L442 799 L442 798 L442 797 L441 797 L441 796 L441 795 L440 791 L439 788 L438 784 L437 781 L437 779 L436 778 L436 777 L435 776 L435 774 L434 773 L432 772 L427 766 L425 763 L423 761 L422 760 L422 759 L421 758 L421 757 L421 756 L420 756 L420 755 L420 754 L420 753 L420 752 L420 751 L420 750 L420 746 L420 744 L420 743 L421 741 L421 740 L421 739 L421 738 L422 738 L422 737 L423 736 L423 736 L424 735 L425 734 L426 733 L427 732 L434 727 L436 726 L437 725 L438 723 L440 721 L447 710 L448 708 L449 708 L449 707 L450 706 L451 705 L452 704 L454 703 L455 702 L464 698 L466 697 L468 696 L468 696 L469 696 L470 696 L471 696 L472 696 L473 695 L475 695 L476 695 L477 695 L478 695 L479 695 L480 695 L482 694 L484 694 L485 693 L486 693 L487 693 L488 693 L488 692 L490 692 L492 692 L493 692 L494 692 L496 692 L500 691 L501 691 L502 691 L503 691 L504 691 L505 691 L506 691 L507 691 L507 691 L508 692 L509 692 L511 693 L512 694 L513 694 L513 695 L514 695 L515 695 L520 696 L520 696 L521 696 L522 696 L522 696 L523 696 L523 696 L524 696 L524 695 L525 695 L525 695 L526 694 L526 694 L527 694 L527 693 L527 693 L528 692 L528 692 L528 691 L528 690 L530 684 L531 683 L531 681 L533 677 L533 677 L533 676 L533 675 L533 675 L533 674 L533 673 L533 672 L533 670 L532 665 L530 658 L530 656 L530 656 L530 655 L530 654 L530 653 L530 653 L530 652 L531 649 L532 647 L532 645 L532 641 L533 640 L533 639 L533 638 L533 637 L533 636 L532 635 L532 634 L532 634 L532 633 L529 627 L527 623 L527 621 L527 620 L526 620 L526 619 L526 619 L526 618 L526 618 L526 617 L526 617 L526 616 L526 615 L527 613 L527 610 L528 609 L528 608 L528 607 L528 606 L529 605 L530 604 L532 600 L533 599 L533 597 L534 597 L534 595 L534 594 L536 588 L537 582 L538 578 L538 574 L539 573 L539 571 L540 568 L540 565 L540 563 L540 561 L541 560 L541 559 L541 558 L542 556 L542 556 L543 555 L543 554 L546 550 L548 548 L550 545 L552 542 L554 539 L558 535 L562 531 L563 530 L563 529 L564 528 L564 528 L565 527 L565 527 L566 527 L567 526 L567 526 L568 526 L569 525 L571 525 L574 524 L575 524 L576 524 L577 523 L578 523 L579 523 L580 522 L580 522 L581 522 L581 521 L582 521 L583 520 L587 515 L587 514 L588 513 L589 512 L590 509 L594 501 L595 499 L595 499 L596 498 L596 497 L596 496 L596 495 L596 495 L596 494 L596 494 L596 494 L596 493 L596 493 L596 492 L596 492 L596 491 L595 491 L595 490 L595 490 L594 489 L594 488 L590 484 L589 482 L588 480 L587 479 L587 478 L586 478 L585 477 L585 477 L584 477 L584 476 L583 476 L581 475 L579 474 L578 473 L577 473 L576 472 L575 472 L575 471 L574 471 L574 470 L573 470 L573 469 L572 468 L572 467 L569 462 L569 461 L568 460 L568 460 L568 459 L568 458 L568 457 L568 456 L568 455 L568 455 L568 453 L568 452 L568 451 L568 450 L569 447 L570 442 L570 441 L570 439 L571 438 L573 427 L575 415 L575 414 L575 413 L576 413 L576 412 L576 412 L576 412 L577 411 L577 411 L577 411 L577 411 L578 410 L578 410 L579 410 L579 410 L580 409 L581 409 L585 408 L587 408 L588 407 L589 407 L590 407 L591 407 L592 407 L594 408 L597 408 L599 408 L601 408 L602 408 L602 408 L603 408 L603 408 L604 408 L604 408 L605 407 L604 408 L604 408 L603 408 L603 408 L602 408 L602 408 L601 408 L599 408 L597 408 L594 408 L592 407 L591 407 L590 407 L589 407 L588 407 L587 408 L585 408 L581 409 L580 409 L579 410 L579 410 L578 410 L578 410 L577 411 L577 411 L577 411 L577 411 L576 412 L576 412 L576 412 L576 413 L575 413 L575 414 L575 415 L573 427 L571 438 L570 439 L570 441 L570 442 L569 447 L568 450 L568 451 L568 452 L568 453 L568 455 L568 455 L568 456 L568 457 L568 458 L568 459 L568 460 L568 460 L569 461 L569 462 L572 467 L572 468 L573 469 L573 470 L574 470 L574 471 L575 471 L575 472 L576 472 L577 473 L578 473 L579 474 L581 475 L583 476 L584 476 L584 477 L585 477 L585 477 L586 478 L587 478 L587 479 L588 480 L589 482 L590 484 L594 488 L594 489 L595 490 L595 490 L595 491 L596 491 L596 492 L596 492 L596 493 L596 493 L596 494 L596 494 L596 494 L596 495 L596 495 L596 496 L596 497 L596 498 L595 499 L595 499 L594 501 L590 509 L589 512 L588 513 L587 514 L587 515 L583 520 L582 521 L581 521 L581 522 L580 522 L580 522 L579 523 L578 523 L577 523 L576 524 L575 524 L574 524 L571 525 L569 525 L568 526 L567 526 L567 526 L566 527 L565 527 L565 527 L564 528 L564 528 L563 529 L563 530 L562 531 L558 535 L554 539 L552 542 L550 545 L548 548 L546 550 L543 554 L543 555 L542 556 L542 556 L541 558 L541 559 L541 560 L540 561 L540 563 L540 565 L540 568 L539 571 L539 573 L538 574 L538 578 L537 582 L536 588 L534 594 L534 595 L534 597 L533 597 L533 599 L532 600 L530 604 L529 605 L528 606 L528 607 L528 608 L528 609 L527 610 L527 613 L526 615 L526 616 L526 617 L526 617 L526 618 L526 618 L526 619 L526 619 L526 620 L527 620 L527 621 L527 623 L529 627 L532 633 L532 634 L532 634 L532 635 L533 636 L533 637 L533 638 L533 639 L533 640 L532 641 L532 645 L532 647 L531 649 L530 652 L530 653 L530 653 L530 654 L530 655 L530 656 L530 656 L530 658 L532 665 L533 670 L533 672 L533 673 L533 674 L533 675 L533 675 L533 676 L533 677 L533 677 L531 681 L531 683 L530 684 L528 690 L528 691 L528 692 L528 692 L527 693 L527 693 L527 694 L526 694 L526 694 L525 695 L525 695 L524 695 L524 696 L523 696 L523 696 L522 696 L522 696 L521 696 L520 696 L520 696 L515 695 L514 695 L513 695 L513 694 L512 694 L511 693 L509 692 L508 692 L507 691 L507 691 L506 691 L505 691 L504 691 L503 691 L502 691 L501 691 L500 691 L496 692 L494 692 L493 692 L492 692 L490 692 L488 692 L488 693 L487 693 L486 693 L485 693 L484 694 L482 694 L480 695 L479 695 L478 695 L477 695 L476 695 L475 695 L473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741 L420 743 L420 744 L420 746 L420 750 L420 751 L420 752 L420 753 L420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776 L436 777 L436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799 L441 800 L441 803 L441 804 L441 805 L440 806 L440 807 L440 808 L435 819 L434 820 L433 823 L433 825 L431 832 L430 834 L430 835 L429 836 L429 837 L426 842 L425 843 L425 844 L425 844 L425 845 L424 845 L424 846 L424 846 L424 847 L424 848 L424 849 L425 857 L426 858 L426 860 L426 862 L427 865 L427 868 L427 869 L427 870 L427 870 L427 871 L427 871 L427 872 L427 872 L427 872 L426 873 L426 873 L425 874 L424 874 L422 876 L416 880 L413 882 L412 883 L414 882 L415 881 L416 881 L419 878 L420 878 L420 878 L421 877 L426 873 L427 873 L428 872 L432 869 L433 868 L434 868 L434 867 L434 867 L435 866 L435 866 L436 865 L436 865 L436 864 L437 863 L437 862 L437 861 L437 861 L438 860 L439 856 L439 855 L440 852 L442 849 L442 848 L442 847 L443 846 L443 845 L444 844 L445 841 L445 840 L446 839 L446 839 L447 837 L447 836 L448 836 L450 834 L451 833 L452 832 L453 832 L454 831 L454 831 L454 831 L456 829 L457 829 L457 828 L458 828 L461 826 L461 826 L462 824 L463 824 L463 823 L466 821 L467 820 L468 819 L469 818 L469 817 L471 815 L471 815 L473 812 L474 812 L474 811 L475 810 L476 810 L476 809 L477 809 L481 806 L482 805 L483 805 L485 803 L485 803 L488 800 L489 799 L493 796 L494 795 L494 794 L495 793 L495 792 L496 792 L496 792 L496 791 L496 791 L496 790 L496 788 L497 784 L497 779 L498 775 L498 773 L499 768 L499 767 L500 761 L500 760 L501 755 L501 754 L501 751 L501 749 L502 748 L502 747 L502 746 L503 745 L504 741 L505 741 L505 740 L507 736 L510 730 L510 729 L511 727 L514 720 L514 720 L514 719 L516 718 L517 717 L519 716 L525 713 L525 712 L526 712 L529 710 L530 709 L532 708 L532 708 L534 706 L535 706 L537 704 L538 703 L539 703 L539 703 L541 701 L542 701 L542 701 L543 700 L544 697 L545 696 L545 695 L546 694 L547 692 L548 691 L548 691 L549 689 L549 688 L550 687 L550 686 L551 686 L551 686 L551 686 L551 686 L552 686 L552 686 L556 686 L559 686 L561 686 L561 686 L568 685 L569 685 L570 685 L570 685 L571 678 L571 677 L572 672 L572 670 L572 670 L572 669 L572 669 L572 665 L572 664 L573 660 L573 660 L573 659 L573 659 L573 653 L573 652 L573 645 L573 645 L573 644 L573 643 L573 642 L574 640 L573 639 L573 639 L573 639 L574 638 L575 637 L576 636 L576 635 L577 635 L577 634 L577 633 L577 633 L577 632 L577 632 L577 630 L577 630 L577 629 L578 628 L578 627 L578 627 L578 626 L579 625 L580 624 L581 621 L583 618 L583 617 L583 616 L583 616 L584 615 L584 614 L584 613 L584 612 L585 611 L586 608 L586 607 L586 607 L587 606 L587 606 L588 606 L589 606 L591 606 L591 606 L592 605 L592 605 L593 605 L593 605 L593 605 L593 605 L594 605 L594 604 L594 604 L594 603 L595 598 L596 594 L596 594 L596 592 L597 591 L597 584 L597 580 L597 580 L597 579 L597 579 L597 578 L597 574 L598 573 L598 570 L598 569 L598 568 L599 567 L599 565 L600 564 L600 564 L601 563 L602 560 L602 558 L603 556 L604 554 L605 551 L605 551 L605 550 L607 545 L607 545 L607 545 L607 543 L608 542 L608 541 L609 540 L609 540 L609 539 L610 537 L610 537 L611 535 L611 533 L612 533 L615 525 L616 524 L616 523 L617 523 L622 513 L622 513 L622 512 L626 504 L630 497 L632 494 L632 493 L632 493 L633 492 L633 491 L633 491 L633 491 L633 491 L635 488 L636 486 L636 485 L636 485 L637 483 L641 476 L642 474 L642 474 L643 473 L650 459 L651 457 L653 454 L653 453 L654 451 L655 451 L665 454 L666 454 L667 454 L667 454 L669 455 L673 456 L673 456 L674 456 L674 456 L679 457 L679 458 L680 458 L681 457 L681 457 L682 452 L682 451 L683 452 L685 452 L686 452 L686 452 L687 452 L688 452 L688 452 L688 452 L688 452 L692 450 L692 450 L693 449 L693 449 L693 449 L693 448 L695 443 L695 442 L696 442 L696 441 L699 442 L700 442 L700 441 L703 430 L704 429 L704 428 L705 426 L706 423 L708 421 L708 421 L708 420 L709 420 L709 419 L710 419 L710 419 L712 418 L713 417 L716 416 L717 416 L718 416 L718 415 L719 415 L719 415 L722 414 L724 413 L724 413 L725 412 L726 412 L727 412 L729 411 L733 410 L733 409 L734 409 L734 409 L738 408 L739 407 L739 407 L741 406 L742 406 L742 406 L745 405 L748 404 L749 403 L753 401 L755 399 L756 399 L756 398 L757 398 L758 397 L761 394 L762 394 L762 394 L762 394 L767 390 L768 390 L768 389 L770 388 L770 388 L771 387 L774 384 L774 384 L775 383 L775 383 L779 379 L780 379 L780 378 L783 376 L785 373 L787 371 L788 370 L789 370 L789 369 L792 367 L792 367 L792 367 L792 366 L793 366 L793 365 L794 363 L794 363 L795 361 L795 360 L795 360 L796 359 L797 357 L797 356 L798 355 L798 354 L799 353 L799 353 L800 350 L802 347 L802 346 L803 346 L803 345 L804 344 L805 341 L806 339 L807 338 L807 338 L808 335 L808 335 L809 334 L809 334 L809 333 L809 333 L810 331 L812 329 L814 326 L814 326 L814 325 L815 324 L815 324 L815 324 L816 322 L817 321 L819 320 L819 319 L820 318 L820 318 L821 317 L823 315 L825 313 L825 313 L826 312 L826 312 L829 309 L831 307 L833 305 L836 302 L837 301 L837 300 L837 300 L839 298 L842 294 L843 293 L843 292 L843 292 L845 289 L846 288 L846 287 L847 286 L847 286 L849 283 L851 278 L852 277 L853 277 L853 277 L854 277 L854 278 L854 278 L855 278 L859 281 L863 283 L863 283 L865 284 L865 284 L865 284 L866 283 L866 283 L868 283 L872 282 L875 281 L876 281 L876 281 L879 280 L883 279 L883 279 L884 279 L884 279 L885 279 L886 279 L890 278 L890 278 L891 278 L895 278 L896 278 L897 278 L903 278 L903 277 L904 277 L909 277 L910 277 L910 277 L913 277 L914 277 L916 277 L917 277 L918 277 L919 276 L920 276 L924 276 L928 276 L929 276 L929 276 L933 276" stroke="#11A850" stroke-width="3.4" opacity="0.95" />
+                <g stroke="#11A850" stroke-width="2.2" opacity="0.55">
+              <path data-walk d="M633 491 L633 491 L633 491 L633 491 L635 488 L636 486 L636 485 L636 485 L637 483 L641 476 L642 474 L642 474 L643 473 L650 459 L651 457 L653 454 L653 453 L654 451 L655 450 L655 449 L655 449 L656 446 L657 442 L658 440 L658 439 L659 438 L659 438 L660 435 L660 435 L661 434 L661 433 L661 433 L662 433 L662 432 L662 431 L663 426 L664 423 L664 422 L664 422 L664 422 L664 421 L664 421 L661 414 L660 408 L660 408 L660 407 L659 407 L658 406 L657 405 L655 403 L655 403 L654 402 L654 402 L654 402 L653 402 L650 401 L648 400 L648 400 L648 398 L648 397 L649 396 L649 396 L649 394 L649 394 L649 392 L649 391 L649 390 L649 389 L648 387 L648 385 L648 384 L648 383 L647 381 L647 381 L647 380 L647 378 L647 377 L647 377 L646 375 L646 373 L646 372 L646 371 L646 371 L645 370 L645 369 L645 368 L645 367 L645 367 L645 366 L645 365 L644 364 L644 364 L644 363 L646 363 L648 363 L649 363 L651 363 L653 363 L655 363 L656 363 L656 362 L657 362 L657 362 L658 363 L658 363" />
+              <path data-walk d="M534 594 L534 595 L534 597 L533 597 L533 599 L532 600 L530 604 L529 605 L528 606 L528 607 L528 608 L528 609 L527 610 L527 613 L526 615 L526 616 L526 617 L526 617 L526 618 L526 618 L526 619 L526 619 L527 620 L527 621 L527 621 L528 622 L530 628 L531 629 L532 631 L532 631 L532 631 L533 632 L533 632 L534 633 L534 633 L534 633 L535 633 L535 634 L536 634 L536 634 L537 634 L546 635 L547 635 L548 636 L549 636 L550 636 L554 638 L555 638 L556 638 L557 638 L558 638 L572 640 L573 640 L574 640 L575 640 L576 641 L576 641 L577 641 L577 642 L578 642 L578 642 L578 643 L579 643 L579 644 L581 646 L581 646 L582 647 L582 648 L583 648 L584 649 L584 649 L585 649 L585 650 L586 650 L587 650 L588 650 L594 651 L595 651 L596 651 L596 651 L597 651 L598 651 L598 651 L599 650 L599 650 L600 650 L602 649 L603 648 L603 648 L604 648 L605 648 L605 648 L606 647 L607 647 L607 648 L608 648 L609 648 L616 649 L621 650" />
+              <path data-walk d="M433 820 L433 822 L432 824 L432 825 L431 829 L431 829 L431 830 L430 831 L430 831 L430 832 L430 833 L429 835 L428 837 L427 838 L427 839 L426 838 L423 836 L421 835 L420 834 L419 833 L419 833 L416 831 L415 831 L414 830 L411 828 L411 828 L411 828 L408 826 L404 824 L404 823 L403 823 L402 822 L399 820 L396 818 L392 816 L391 815 L390 815 L390 814 L389 813 L388 813 L388 813 L388 812 L387 811 L387 811 L386 810 L385 809 L384 807 L384 807 L381 801 L380 800 L379 799 L377 795 L374 789 L373 787 L369 780 L366 775 L365 773 L365 773 L364 770 L361 766 L361 766 L360 765 L359 763 L358 761 L356 758" />
+              <path data-walk d="M596 497 L596 498 L595 499 L595 499 L594 501 L590 509 L589 512 L588 513 L587 514 L587 515 L583 520 L582 521 L581 521 L581 522 L580 522 L580 522 L579 523 L578 523 L577 523 L576 524 L575 524 L574 524 L571 525 L569 525 L568 526 L567 526 L567 526 L566 527 L565 527 L565 527 L564 528 L564 528 L563 529 L563 530 L562 531 L558 535 L554 539 L552 542 L550 545 L548 548 L546 550 L543 554 L541 556 L540 558 L538 559 L537 561 L534 563" />
+              <path data-walk d="M594 604 L594 605 L593 605 L593 605 L593 605 L593 605 L592 605 L592 605 L591 606 L591 606 L589 606 L588 606 L587 606 L587 606 L586 607 L586 607 L586 608 L585 611 L584 612 L584 613 L584 614 L584 615 L583 616 L583 616 L583 617 L583 618 L581 621 L580 624 L579 625 L578 626 L578 627 L578 627 L578 628 L577 629 L577 630 L577 630 L577 632 L577 632 L577 633 L577 633 L577 634 L577 635 L576 635 L576 636 L575 637 L574 638 L574 639 L574 640 L574 640 L574 640 L574 642 L574 643 L574 643 L574 644" />
+              <path data-walk d="M416 880 L422 876 L424 874 L425 874 L426 873 L426 873 L427 872 L427 872 L427 872 L427 871 L427 871 L427 870 L427 870 L427 869 L427 868 L427 865 L426 862 L426 860 L426 858 L425 857 L426 868 L428 879 L428 880 L428 881 L428 881 L427 882 L427 882 L427 883 L426 885 L425 890 L424 892 L423 894 L422 896 L421 900 L419 905 L419 905 L419 906 L417 911 L416 914 L416 915 L415 917 L414 922 L413 924 L412 926 L411 929 L411 930 L411 931 L410 935 L409 936 L409 937 L408 941 L407 945 L407 945 L407 946 L406 950 L405 952 L405 954 L405 957 L404 959 L404 962 L403 968 L403 968 L403 968 L402 972 L402 976" />
+              <path data-walk d="M380 669 L379 668 L379 667 L378 666 L377 665 L377 664 L377 663 L376 662 L376 662 L376 661 L376 660 L376 659 L376 657 L376 657 L376 654 L376 654 L375 653 L375 653 L375 652 L375 651 L375 650 L374 650 L374 649 L373 648 L373 648 L372 647 L372 646 L371 645 L370 645 L369 644 L368 643 L367 642 L367 642 L365 640 L364 638 L364 638 L363 637 L363 637 L362 636 L360 634 L360 633 L357 631 L355 629 L354 628 L352 627 L351 626 L350 625 L350 625 L345 619 L345 618 L343 619 L342 619 L339 620 L337 621 L335 622 L334 623 L332 623 L332 624 L330 624 L329 625 L329 625 L328 625 L327 626 L327 626 L319 629 L314 631 L313 631" />
+              <path data-walk d="M473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741 L420 743 L420 744 L420 746 L420 750 L420 751 L420 752 L420 753 L420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776 L436 777 L436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799 L441 800 L441 803 L441 804 L441 805 L440 806 L440 807 L440 808 L435 819 L434 820 L433 823 L433 825 L431 832 L430 834 L430 835 L429 836 L429 837 L426 842 L425 843 L425 844 L425 844 L425 845 L424 845 L424 846 L424 846 L424 847 L424 848 L424 849 L425 857 L426 868 L428 879 L428 880 L428 881" />
+              <path data-walk d="M530 653 L530 654 L530 655 L530 656 L530 656 L530 658 L532 665 L533 670 L533 672 L533 673 L533 674 L533 675 L533 675 L533 676 L533 677 L533 677 L531 681 L531 683 L530 684 L528 690 L528 691 L528 692 L528 692 L527 693 L527 693 L527 694 L526 694 L526 694 L525 695 L525 695 L524 695 L524 696 L523 696 L523 696 L522 696 L522 696 L521 696 L520 696 L520 696 L515 695 L514 695 L513 695 L513 694 L512 694 L511 693 L509 692 L508 692 L507 691 L507 691 L506 691 L505 691 L504 691 L503 691 L502 691 L501 691 L500 691 L496 692 L494 692 L493 692 L492 692 L490 692 L488 692 L488 693 L487 693 L486 693 L485 693 L484 694 L482 694 L480 695 L479 695 L478 695 L477 695 L476 695 L475 695 L473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708" />
+              <path data-walk d="M463 824 L462 824 L461 826 L461 826 L458 828 L457 828 L458 829 L458 830 L458 830 L458 830 L458 831 L459 831 L459 832 L460 834 L460 834 L460 834 L458 836 L457 836 L457 836 L457 837 L456 838 L456 839 L455 840 L455 840 L454 842 L454 842 L453 844 L453 845 L453 845 L453 845 L452 847 L450 849 L450 850 L449 851 L449 851 L448 852 L447 852 L447 852 L446 853 L445 855 L444 856 L443 857 L442 858 L439 861 L439 861 L438 862 L437 862 L437 863 L436 863 L436 863 L436 864 L435 865 L435 865 L434 865 L433 867 L433 867 L432 868 L431 869 L430 870 L429 871 L428 871 L427 872 L426 872 L425 873 L423 874 L421 876 L420 876 L419 877 L419 877 L415 879 L412 882 L411 883 L408 885 L406 886 L405 887 L404 888 L401 889 L400 890 L399 890 L398 891 L398 891 L397 891 L395 892 L392 894 L391 894 L389 895 L387 896 L387 896 L386 897 L385 897 L385 897 L383 898 L381 899 L380 899 L379 900 L379 900 L379 900 L378 900 L378 901 L378 901 L377 902 L377 902 L376 903 L376 904 L376 904" />
+              <path data-walk d="M493 692 L492 692 L490 692 L488 692 L488 693 L487 693 L486 693 L485 693 L484 694 L482 694 L480 695 L479 695 L478 695 L477 695 L476 695 L475 695 L473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741 L420 743 L420 744 L420 746 L420 750 L420 751 L420 752 L420 753 L420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760" />
+              <path data-walk d="M573 659 L573 660 L573 660 L572 664 L572 665 L572 669 L572 669 L572 670 L572 670 L572 672 L571 677 L571 678 L570 685 L570 685 L570 686 L570 687 L570 690 L570 691 L570 692 L569 697 L569 699 L569 701 L568 703 L568 704 L568 705 L566 707 L566 708 L564 709 L562 713 L562 713 L561 715 L558 720 L557 722 L557 722 L557 723 L555 726 L555 727 L554 729 L552 732 L551 736 L551 737 L551 737 L551 738 L550 738 L550 740 L549 741 L548 744 L548 744 L548 744 L544 751 L543 755 L543 755 L543 756 L543 756 L542 757 L542 757 L542 759 L539 766 L536 777 L536 779 L536 779 L536 780 L536 780 L534 789 L533 791 L533 791 L533 792 L533 793 L533 794 L533 794 L533 796 L532 804 L532 805 L532 805 L532 806 L532 806 L532 807" />
+              <path data-walk d="M775 383 L779 379 L780 379 L780 378 L783 376 L785 373 L787 371 L788 370 L787 370 L786 370 L785 370 L784 370 L780 369 L780 369 L779 369 L779 369 L778 369 L777 369 L775 369 L772 368 L770 368 L769 368 L766 368 L765 368 L765 368 L764 368 L763 367 L760 367 L758 367 L757 367 L757 367 L755 367 L754 367 L752 367 L750 367 L749 367 L749 367 L746 367 L743 366 L743 366 L743 366 L742 366 L740 366 L739 366 L739 366 L739 365 L738 365 L737 366 L739 366 L739 365 L739 364 L739 364 L739 361 L739 360 L740 358 L740 356 L740 355 L740 353 L740 352 L740 349 L740 348 L740 348 L740 346 L740 344 L740 343 L740 341 L740 341 L740 339 L740 338 L740 336 L740 335 L740 332 L740 332 L740 330 L741 325 L741 323 L741 319" />
+              <path data-walk d="M594 488 L594 489 L595 490 L595 490 L595 491 L596 491 L596 492 L596 492 L596 493 L596 493 L596 494 L596 494 L596 494 L596 495 L596 495 L596 496 L596 497 L596 498 L595 499 L595 499 L594 501 L590 509 L589 512 L588 513 L587 514 L587 515 L583 520 L582 521 L581 521 L581 522 L580 522 L580 522 L579 523 L578 523 L577 523 L576 524 L575 524 L574 524 L571 525 L569 525 L568 526 L567 526 L567 526 L566 527 L565 527 L565 527 L564 528 L564 528 L563 529 L563 530 L562 531 L558 535 L554 539 L552 542 L550 545 L548 548 L546 550 L543 554 L541 556 L540 558 L538 559 L537 561 L534 563 L532 565 L528 568 L523 571 L517 575 L511 578 L506 582 L505 583 L490 591 L486 594 L482 596 L481 597 L479 597 L475 599 L462 605 L461 605 L459 606 L458 606 L456 606 L454 607 L453 607 L451 607 L450 608 L449 608 L432 609 L430 609 L407 612 L389 614 L383 615 L375 616 L372 616 L366 616 L352 617 L350 617 L348 618 L347 618 L345 618 L344 618 L343 618" />
+              <path data-walk d="M704 429 L704 428 L705 426 L706 423 L708 421 L708 421 L708 420 L709 420 L709 419 L708 419 L708 418 L704 413 L703 411 L702 410 L701 409 L701 408 L701 408 L700 408 L700 408 L700 408 L700 408 L700 407 L700 407 L700 407 L700 407 L700 407 L700 407 L699 407 L697 407 L693 406 L692 406 L692 405 L693 403 L693 403 L693 402 L693 401 L693 400 L693 399 L693 399 L693 398 L694 396 L694 395 L694 394 L694 394 L695 392" />
+              <path data-walk d="M821 317 L823 315 L825 313 L825 313 L826 312 L826 312 L829 309 L831 307 L833 305 L836 302 L837 301 L837 300 L837 300 L839 298 L842 294 L843 293 L843 292 L843 292 L845 289 L846 288 L846 287 L847 286 L847 286 L849 283 L851 278 L852 277 L853 277 L852 277 L852 277 L853 275 L853 274 L855 273 L856 271 L856 271 L856 270 L859 265 L859 265 L860 264 L860 264 L861 263 L861 262 L864 257 L867 253 L867 253 L868 253 L868 252 L870 250 L871 249 L875 244 L875 244 L876 244 L876 243 L878 241 L878 240 L880 238 L881 237 L881 236 L882 235 L882 234 L883 234 L883 233 L883 232 L883 232 L883 225 L883 223 L883 222 L883 222 L883 221 L883 220 L883 216 L883 213 L883 212 L883 212 L883 211 L883 208 L883 208 L883 207 L883 206 L883 203 L883 201 L883 201 L883 199 L883 197 L883 196" />
+              <path data-walk d="M440 717 L440 718 L440 718 L436 724 L435 725 L435 725 L434 726 L433 727 L432 728 L431 728 L431 729 L425 733 L423 735 L421 737 L420 740 L420 741 L419 746 L419 753 L419 754 L419 755 L420 756 L420 756 L420 758 L422 760 L423 762 L428 768 L429 769 L430 770 L429 770 L428 771 L427 771 L424 771 L418 772 L418 772 L417 772 L416 773 L415 773 L415 773 L413 773 L412 773 L410 774 L410 774 L409 774 L408 774 L404 775 L402 775 L400 775 L399 775 L396 776 L394 776 L394 776 L393 776 L392 777 L391 777 L390 778 L390 778 L389 779 L388 779 L387 780 L387 780 L386 781 L386 781 L385 781 L385 782 L384 782 L383 783 L380 784 L379 785 L378 785 L374 787 L373 788 L372 788 L372 789 L371 789 L369 790 L368 791 L368 792 L366 792 L364 793 L363 794 L362 794 L361 794 L361 794 L360 794 L359 795 L356 795 L355 795 L354 796 L351 797 L348 798 L345 799 L344 799 L343 799 L340 800" />
+              <path data-walk d="M903 278 L903 277 L904 277 L909 277 L910 277 L910 277 L913 277 L914 277 L916 277 L917 277 L918 277 L919 276 L920 276 L924 276 L928 276 L929 276 L929 276 L933 276 L937 275 L937 275 L941 275 L945 275 L946 275 L947 275 L948 275 L951 276 L952 277 L954 277 L957 278 L958 278 L959 279 L960 279 L960 279 L964 280 L966 281 L969 282 L970 282 L971 282 L973 283 L973 283 L976 284 L976 284 L976 284 L977 285 L978 285 L982 287 L985 289 L988 290 L994 293 L998 295 L1001 296 L1001 296 L1002 296 L1002 297 L1003 297 L1006 298 L1007 299 L1013 302 L1014 302 L1014 302 L1014 303 L1013 307 L1013 313 L1013 313" />
+              <path data-walk d="M436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799 L441 800 L441 803 L441 804 L441 805 L440 806 L440 807 L440 808 L435 819 L434 820 L433 823 L433 825 L431 832 L430 834 L430 835 L429 836 L429 837 L426 842 L425 843 L425 844 L425 844 L425 845 L424 845 L424 846 L424 846 L424 847 L424 848 L424 849 L425 857 L426 868 L428 879 L428 880 L428 881 L428 881 L427 882 L427 882 L427 883 L426 885 L425 890 L424 892 L423 894 L422 896 L421 900 L419 905 L419 905 L419 906 L417 911 L416 914 L416 915 L415 917 L414 922 L413 924 L412 926 L411 929 L411 930 L410 930 L410 930 L407 929 L406 928 L404 926 L403 925 L401 924 L400 923 L398 923 L397 922 L395 921 L394 920 L393 919 L392 918 L391 917 L390 917 L390 916" />
+              <path data-walk d="M579 410 L579 410 L580 409 L581 409 L585 408 L587 408 L588 407 L589 407 L590 407 L591 407 L592 407 L594 408 L597 408 L599 408 L601 408 L602 408 L602 408 L603 408 L603 408 L604 408 L604 408 L605 407 L612 404 L614 403 L616 402 L618 401 L623 398 L628 395 L629 395 L630 395 L630 395 L630 394 L631 394 L631 394 L631 393 L631 393 L632 393 L632 392 L632 392 L632 391 L632 390 L632 390 L633 386 L633 386 L633 385 L633 384 L633 383 L633 383 L633 382 L633 381 L632 381 L632 380 L632 380" />
+              <path data-walk d="M340 606 L340 607 L340 608 L340 609 L341 609 L341 609 L342 612 L343 616 L344 617 L343 618 L339 619 L336 620 L332 622 L331 622 L331 622 L328 624 L328 624 L327 624 L324 625 L319 627 L313 630 L311 630 L303 632 L301 633 L300 634 L299 634 L298 635 L298 635 L297 636 L296 638 L294 641 L293 642 L293 643 L292 644 L291 644 L290 645 L289 646 L288 646 L287 647 L286 647 L283 648 L278 650 L276 650 L272 652 L269 653 L266 654 L263 656 L257 658 L256 659 L251 661 L250 662 L250 662 L248 663 L248 663 L248 663 L246 664 L242 667 L240 669 L239 669 L238 670 L230 675 L230 675 L228 677 L226 678 L226 678" />
+              <path data-walk d="M420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776 L436 777 L436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799 L441 800 L441 803 L441 804 L441 805 L440 806 L440 807 L440 808 L435 819 L434 820 L433 823 L433 825 L431 832 L430 834 L430 835 L429 836 L429 837" />
+              <path data-walk d="M426 862 L427 865 L427 868 L427 869 L427 870 L427 870 L427 871 L427 871 L427 872 L427 872 L427 872 L426 873 L426 873 L425 874 L424 874 L422 876 L416 880 L413 882 L412 883 L411 884 L408 885 L406 887 L406 887 L405 888 L404 888 L402 889 L401 890 L399 891 L399 891 L398 891 L398 891 L396 892 L392 894 L391 895 L391 895 L389 896 L387 897 L387 897 L386 897 L385 897 L384 898 L381 899 L380 900 L380 900 L380 900 L379 900 L379 900 L378 901 L378 902 L378 902 L377 902 L377 904 L376 904 L376 904 L376 905 L374 907 L374 908 L373 910 L373 910 L372 912 L371 913 L370 914 L369 916 L369 916 L369 916 L368 917 L368 918 L368 919 L367 921 L366 923 L365 924 L365 924 L365 925 L364 925 L364 926 L364 926 L363 928 L362 929 L362 930 L361 930 L361 930 L361 931 L361 931 L361 931 L361 932 L360 932 L360 932 L360 933 L358 937" />
+              <path data-walk d="M543 555 L542 556 L542 556 L541 558 L541 559 L541 560 L540 561 L540 563 L540 565 L540 568 L539 571 L539 573 L538 574 L538 578 L537 582 L536 588 L534 594 L534 595 L534 597 L533 597 L533 599 L532 600 L530 604 L529 605 L528 606 L528 607 L528 608 L528 609 L527 610 L527 613 L526 615 L526 616 L526 617 L526 617 L526 618 L526 618 L526 619 L526 619 L527 620 L527 621 L527 621 L528 622 L530 628 L531 629 L532 631 L532 631 L532 631 L533 632 L533 632 L534 633 L534 633 L534 633 L535 633 L535 634 L536 634 L536 634 L537 634 L546 635 L547 635 L548 636 L549 636 L550 636 L554 638 L555 638 L556 638 L557 638 L558 638 L572 640 L573 640 L574 640 L575 640 L576 641 L576 641 L577 641 L577 642 L578 642 L578 642 L578 643 L579 643 L579 644 L581 646 L581 646 L582 647 L582 648 L583 648 L584 649 L584 649 L585 649 L585 650 L586 650" />
+              <path data-walk d="M570 439 L570 441 L570 442 L569 447 L568 448 L568 448 L568 449 L567 450 L567 450 L567 451 L567 451 L566 451 L566 452 L565 452 L565 453 L561 455 L561 456 L560 456 L559 457 L559 457 L559 457 L558 458 L558 458 L558 458 L558 459 L558 459 L557 460 L557 461 L557 461 L557 462 L557 462 L557 463 L557 463 L557 468 L557 469 L557 470 L557 471 L557 471 L557 472 L556 472 L556 473 L556 473 L556 474 L556 474 L555 474 L555 475 L555 475 L554 476 L554 476 L553 476 L553 477 L552 477 L551 477 L550 477 L546 479 L544 479 L542 479 L540 480 L533 480 L526 481 L521 481 L519 481 L519 481 L518 481 L517 481 L516 481 L512 480 L511 480 L511 480 L510 479 L510 479 L509 479 L509 479 L509 479 L508 478 L508 478 L508 478 L508 478 L507 477 L507 477 L507 476 L507 476" />
+              <path data-walk d="M514 720 L514 720 L511 727 L510 729 L510 730 L507 736 L506 737 L506 737 L506 736 L504 737 L501 737 L497 738 L494 738 L494 738 L493 738 L492 739 L491 739 L490 740 L489 740 L482 745 L480 746 L479 747 L477 749 L475 750 L473 751 L472 752 L472 752 L471 753 L466 755 L466 755 L460 759 L459 759 L458 759 L458 759 L457 760 L457 760 L452 762 L452 763 L451 763 L449 764 L447 765 L444 767 L441 769 L435 773 L434 774 L433 774 L433 775 L432 775 L431 776 L430 777 L428 777 L427 778 L421 780 L420 780 L420 780 L419 781 L419 781 L418 781 L418 780 L418 780 L418 780" />
+              <path data-walk d="M531 681 L531 683 L530 684 L528 690 L528 691 L528 692 L528 692 L527 693 L527 693 L527 694 L526 694 L526 694 L525 695 L525 695 L524 695 L524 696 L523 696 L523 696 L522 696 L522 696 L521 696 L520 696 L520 696 L515 695 L514 695 L513 695 L513 694 L512 694 L511 693 L509 692 L508 692 L507 691 L507 691 L506 691 L505 691 L504 691 L503 691 L502 691 L501 691 L500 691 L496 692 L494 692 L493 692 L492 692 L490 692 L488 692 L488 693 L487 693 L486 693 L485 693 L484 694 L482 694 L480 695 L479 695 L478 695 L477 695 L476 695 L475 695 L473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741" />
+              <path data-walk d="M658 363 L659 363 L659 363 L660 364 L661 365 L662 366 L663 366 L663 367 L666 369 L667 371 L668 371 L669 372 L670 373 L670 373 L671 373 L672 373 L673 373 L673 373 L674 373 L674 373 L675 373 L676 374 L677 374 L678 373 L679 373 L681 373 L682 372 L683 372 L683 371 L683 370 L682 367 L682 365 L682 363 L682 363 L682 363 L682 362 L682 362 L682 361 L682 361 L683 358 L683 358 L684 358 L684 356 L685 353 L686 353 L687 350 L687 350" />
+              <path data-walk d="M648 400 L648 398 L648 397 L649 396 L649 396 L649 394 L649 394 L649 392 L649 391 L649 390 L649 389 L648 387 L648 385 L648 384 L648 383 L647 381 L647 381 L647 380 L647 378 L647 377 L647 377 L646 375 L646 373 L646 372 L646 371 L646 371 L645 370 L645 369 L645 368 L645 367 L645 367 L645 366 L645 365 L644 364 L644 364 L643 364 L642 364 L639 364 L637 364 L633 364 L631 364 L630 364 L628 364 L625 364 L622 365 L622 365 L621 365 L619 365 L618 365 L617 365 L616 366 L616 366 L614 366 L614 366 L613 366 L611 366 L609 367 L609 367 L608 367 L608 366 L607 365 L607 365 L606 361 L606 359 L606 359 L605 358 L605 357 L605 355 L604 354 L604 353 L604 352 L603 351 L602 350 L601 349 L600 348 L600 347 L598 345 L597 343 L594 340 L593 338 L591 336 L591 336 L590 335 L588 332 L587 331 L587 330" />
+              <path data-walk d="M621 650 L623 651 L625 651 L627 651 L634 652 L640 653 L649 653 L650 653 L650 653 L651 653 L651 653 L651 652 L652 652 L652 652 L653 652 L653 652 L653 651 L654 651 L654 651 L654 650 L654 650 L654 650 L654 649 L654 649 L655 649 L655 648 L655 648 L655 647 L655 645 L655 638 L655 645 L655 649 L655 650 L655 652 L655 653 L655 654 L655 654 L655 655 L654 656 L654 657 L653 659 L651 663 L652 661 L652 660 L652 660 L652 659 L652 659 L652 658 L652 658 L652 658 L652 657 L652 657 L651 657 L651 656 L651 656 L651 656 L650 656 L650 655 L650 655 L649 655 L649 655 L648 655 L648 654 L647 654 L645 654 L645 654 L644 654 L643 654 L639 653 L634 653 L627 652 L625 651" />
+              <path data-walk d="M575 640 L576 641 L576 641 L577 641 L577 642 L578 642 L578 642 L578 643 L579 643 L579 644 L581 646 L581 646 L582 647 L582 648 L583 648 L584 649 L584 649 L585 649 L585 650 L586 650 L587 650 L588 650 L594 651 L595 651 L596 651 L596 651 L597 651 L598 651 L598 651 L599 650 L599 650 L600 650 L602 649 L603 648 L603 648 L604 648 L605 648 L605 648 L606 647 L607 647 L607 648 L608 648 L609 648 L616 649 L621 650 L623 651 L625 651 L627 651 L634 652 L640 653 L649 653 L650 653 L650 653 L651 653 L651 653 L651 652 L652 652 L652 652 L653 652 L653 652 L653 651 L654 651 L654 651 L654 650 L654 650 L654 650 L654 649 L654 649 L655 649 L655 648 L655 648 L655 647 L655 645 L655 638" />
+              <path data-walk d="M356 758 L358 761 L359 763 L360 765 L361 766 L361 766 L364 770 L365 773 L365 773 L366 775 L369 780 L373 787 L374 789 L377 795 L379 799 L380 800 L381 801 L384 807 L384 807 L385 809 L386 810 L387 811 L387 811 L388 812 L388 813 L388 813 L389 813 L390 814 L390 815 L391 815 L392 816 L396 818 L399 820 L402 822 L403 823 L404 823 L404 824 L408 826 L411 828 L411 828 L411 828 L414 830 L415 831 L416 831 L419 833 L419 833 L420 834 L421 835 L423 836 L426 838 L427 839 L426 839 L426 840 L424 842 L424 843 L424 844 L423 845 L423 847 L423 848 L424 848 L424 856 L424 856 L425 862 L425 864 L426 868 L426 870 L426 871 L426 871 L425 872 L425 873 L423 874 L421 876 L420 876 L419 877 L419 877" />
+              <path data-walk d="M534 563 L537 561 L538 559 L540 558 L541 556 L543 554 L546 550 L543 554 L543 555 L542 556 L542 556 L541 558 L541 559 L541 560 L540 561 L540 563 L540 565 L540 568 L539 571 L539 573 L538 574 L538 578 L537 582 L536 588 L534 594 L534 595 L534 597 L533 597 L533 599 L532 600 L530 604 L529 605 L528 606 L528 607 L528 608 L528 609 L527 610 L527 613 L526 615 L526 616 L526 617 L526 617 L526 618 L526 618 L526 619 L526 619 L527 620 L527 621" />
+              <path data-walk d="M574 644 L574 645 L574 646 L574 652 L574 652 L574 653 L573 657 L573 658 L573 659 L573 659 L573 660 L573 662 L572 669 L572 670 L572 670 L572 674 L572 677 L571 680 L571 685 L571 686 L571 687 L570 690 L570 691 L570 692 L570 693 L570 695 L569 701 L569 702 L569 703 L569 704 L569 705 L568 707 L568 707 L568 710 L568 711 L568 711 L568 712 L568 712 L568 713 L569 714 L569 714 L569 714 L570 715 L570 715 L571 716 L574 718 L576 720" />
+              <path data-walk d="M578 626 L578 627 L578 627 L578 628 L577 629 L577 630 L577 630 L577 632 L577 632 L577 633 L577 633 L577 634 L577 635 L576 635 L576 636 L575 637 L574 638 L574 639 L574 640 L574 640 L574 640 L574 642 L574 643 L574 643 L574 644 L574 645 L574 646 L574 652 L574 652 L574 653 L573 657 L573 658 L573 659 L573 659 L573 660 L573 662 L572 669 L572 670 L572 670 L572 674 L572 677 L571 680 L571 685 L571 686 L571 687 L570 690 L570 691 L570 692 L570 693 L570 695 L569 701 L569 702 L569 703 L569 704 L569 705 L568 707 L568 707" />
+              <path data-walk d="M402 976 L401 977 L401 977 L401 978 L401 980 L401 982 L400 983 L400 987 L399 990 L399 991 L399 991 L399 993 L399 994 L399 994 L398 995 L398 995 L398 996 L398 996 L397 1003 L397 1003 L397 1005 L397 1006 L396 1012 L395 1014 L395 1018 L394 1020 L394 1022" />
+              <path data-walk d="M419 905 L419 906 L417 911 L416 914 L416 915 L415 917 L414 922 L413 924 L412 926 L411 929 L411 930 L411 931 L410 935 L409 936 L409 937 L408 941 L407 945 L407 945 L407 946 L406 950 L405 952 L405 954 L405 957 L404 959 L404 962 L403 968 L403 968 L403 968 L402 972 L402 976 L401 977 L401 977 L401 978 L401 980 L401 982 L400 983 L400 987 L399 990 L399 991 L399 991 L399 993 L399 994 L399 994 L398 995 L398 995 L398 996 L398 996 L397 1003 L397 1003 L397 1005 L397 1006 L396 1012 L395 1014 L395 1018 L394 1020 L394 1022" />
+              <path data-walk d="M313 631 L314 631 L319 629 L327 626 L327 626 L328 625 L329 625 L329 625 L330 624 L332 624 L332 623 L334 623 L335 622 L337 621 L339 620 L342 619 L343 619 L345 618 L344 617 L343 618 L339 619 L336 620 L332 622 L331 622 L331 622 L328 624 L328 624 L327 624 L324 625 L319 627 L313 630 L311 630 L303 632 L301 633 L300 634 L299 634 L298 635 L298 635 L297 636 L296 638 L294 641 L293 642 L293 643 L292 644 L291 644 L290 645 L289 646 L288 646 L287 647 L286 647 L283 648 L278 650 L276 650 L272 652 L269 653 L266 654 L263 656 L257 658 L256 659 L251 661 L250 662 L250 662 L248 663" />
+              <path data-walk d="M363 637 L363 637 L362 636 L360 634 L360 633 L357 631 L355 629 L354 628 L352 627 L351 626 L350 625 L350 625 L345 619 L345 618 L343 619 L342 619 L339 620 L337 621 L335 622 L334 623 L332 623 L332 624 L330 624 L329 625 L329 625 L328 625 L327 626 L327 626 L319 629 L314 631 L313 631" />
+              <path data-walk d="M428 881 L428 881 L427 882 L427 882 L427 883 L426 885 L425 890 L424 892 L423 894 L423 894 L424 892 L425 889 L427 886 L427 885 L427 884 L428 884 L428 882 L429 881 L428 879 L427 882 L426 883 L426 884 L423 890 L423 891 L423 892 L423 893 L422 894 L422 895 L421 897 L420 900 L418 904 L418 905 L418 905 L418 906 L416 910 L415 913 L415 914 L415 915 L414 917 L414 918 L413 922 L411 929 L410 930 L410 931 L409 935 L409 936 L407 940 L406 944 L406 945 L406 945 L406 946 L405 948 L405 952 L404 955 L404 957 L404 958 L403 962 L403 963 L402 967 L402 968 L402 968 L402 969 L402 971 L402 972 L401 974 L401 976 L401 977 L401 977 L400 980 L400 983 L399 987 L399 988 L398 990 L398 991 L398 991 L398 993 L398 995 L398 996 L398 996 L398 996 L397 998 L396 1003 L396 1003 L396 1008 L395 1012 L394 1014 L394 1018 L394 1019 L394 1020 L393 1022" />
+              <path data-walk d="M448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741 L420 743 L420 744 L420 746 L420 750 L420 751 L420 752 L420 753 L420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776" />
+              <path data-walk d="M505 691 L504 691 L503 691 L502 691 L501 691 L500 691 L496 692 L494 692 L493 692 L492 692 L490 692 L488 692 L488 693 L487 693 L486 693 L485 693 L484 694 L482 694 L480 695 L479 695 L478 695 L477 695 L476 695 L475 695 L473 695 L472 696 L471 696 L470 696 L469 696 L468 696 L468 696 L466 697 L464 698 L455 702 L454 703 L452 704 L451 705 L450 706 L449 707 L449 708 L448 708 L447 710 L440 721 L438 723 L437 725 L436 726 L434 727 L427 732 L426 733 L425 734 L424 735 L423 736 L423 736 L422 737 L422 738 L421 738 L421 739 L421 740 L421 741 L420 743 L420 744 L420 746 L420 750 L420 751 L420 752 L420 753 L420 754 L420 755 L420 756 L421 756 L421 757 L421 758 L422 759 L422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776 L436 777 L436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799" />
+              <path data-walk d="M376 904 L375 905 L375 906 L374 906 L374 907 L373 909 L372 910 L371 911 L370 913 L370 914 L369 915 L369 916 L368 916 L368 917 L368 918 L368 918 L367 920 L366 921 L365 923 L365 923 L364 924 L364 924 L364 925 L363 926 L363 926 L362 928 L361 929 L361 930 L360 931 L360 931 L360 931 L360 932 L360 932 L359 933 L359 934 L357 938 L357 939 L356 940 L356 942 L356 943 L355 944 L355 945 L354 946 L354 947 L354 947 L354 948 L353 950 L352 952 L352 954 L352 955 L351 955 L351 956 L351 956 L351 957 L351 957 L350 957 L350 958 L350 958 L350 958 L349 959 L349 959 L349 959 L348 960 L348 960 L347 960 L347 960 L347 961 L346 961 L346 961 L343 962 L341 962 L340 962 L340 963 L339 963 L339 963 L337 964 L337 964 L336 964 L336 965" />
+              <path data-walk d="M422 760 L423 761 L425 763 L427 766 L432 772 L434 773 L435 774 L435 776 L436 777 L436 778 L437 779 L437 781 L438 784 L439 788 L440 791 L441 795 L441 796 L441 797 L442 797 L442 798 L442 799 L441 800 L441 803 L441 804 L441 805 L440 806 L440 807 L440 808 L435 819 L434 820 L433 823 L433 825 L431 832 L430 834 L430 835 L429 836 L429 837 L426 842 L425 843 L425 844 L425 844 L425 845 L424 845 L424 846 L424 846 L424 847 L424 848 L424 849 L425 857 L426 868 L428 879 L428 880 L428 881 L428 881 L427 882 L427 882 L427 883 L426 885 L425 890 L424 892 L423 894 L422 896 L421 900 L419 905 L419 905 L419 906 L417 911 L416 914 L416 915 L415 917 L414 922 L413 924" />
+              <path data-walk d="M532 807 L532 809 L532 812 L532 813 L532 815 L532 815 L532 816 L532 817 L532 818 L533 819 L533 821 L533 823 L533 825 L533 828 L534 829 L534 830 L534 832 L534 833 L535 834 L535 836 L536 838 L536 839 L536 840 L536 841 L536 842 L536 843 L535 846 L535 847 L535 847 L535 848 L535 849 L535 850 L535 851 L536 852 L537 855 L537 855 L538 856 L539 857 L541 861 L541 862 L543 866 L545 869 L546 870 L546 871 L547 873 L548 875 L548 876 L549 877 L550 879 L550 881 L550 883 L551 885 L551 885 L551 886 L551 888 L551 891 L551 894 L551 894 L551 895 L552 896 L552 899 L552 901 L552 901 L552 904 L552 905 L552 906 L552 907 L552 908 L552 909 L552 910 L553 911 L553 912 L554 918 L555 922 L556 930 L557 934 L557 935 L557 935 L558 940 L559 942 L559 943 L560 946 L560 948 L562 957 L562 957 L563 961 L563 961 L563 962 L563 962 L563 963 L563 964 L563 964" />
+              <path data-walk d="M551 738 L550 738 L550 740 L549 741 L548 744 L548 744 L548 744 L544 751 L543 755 L543 755 L543 756 L543 756 L542 757 L542 757 L542 759 L539 766 L536 777 L536 779 L536 779 L536 780 L536 780 L534 789 L533 791 L533 791 L533 792 L533 793 L533 794 L533 794 L533 796 L532 804 L532 805 L532 805 L532 806 L532 806 L532 807 L532 809 L532 812 L532 813 L532 815 L532 815 L532 816 L532 817 L532 818 L533 819 L533 821 L533 823 L533 825 L533 828 L534 829 L534 830 L534 832 L534 833 L535 834 L535 836 L536 838 L536 839 L536 840 L536 841 L536 842 L536 843 L535 846 L535 847 L535 847 L535 848 L535 849 L535 850 L535 851 L536 852 L537 855 L537 855 L538 856 L539 857" />
+                </g>
+              </g>
+
+              <g class="city-pin" style="--d:1.8s" filter="url(#cityPinShadow)">
+                <circle cx="330" cy="608" r="36" fill="#fff" />
+                <image href="tokyo-shibuya.jpg" x="298" y="576" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#tp1)" />
+              </g>
+              <g class="city-pin" style="--d:2.0s" filter="url(#cityPinShadow)">
+                <circle cx="615" cy="435" r="34" fill="#fff" />
+                <image href="tokyo-palace.jpg" x="585" y="405" width="60" height="60" preserveAspectRatio="xMidYMid slice" clip-path="url(#tp2)" />
+              </g>
+              <g class="city-pin" style="--d:2.2s" filter="url(#cityPinShadow)">
+                <circle cx="575" cy="614" r="42" fill="#fff" />
+                <image href="tokyo-tokyo.jpg" x="537" y="576" width="76" height="76" preserveAspectRatio="xMidYMid slice" clip-path="url(#tp3)" />
+              </g>
+              <g class="city-pin" style="--d:2.5s" filter="url(#cityPinShadow)">
+                <circle cx="931" cy="268" r="36" fill="#fff" />
+                <image href="tokyo-skytree.jpg" x="899" y="236" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#tp4)" />
+              </g>
+            </svg>
+
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink/70 backdrop-blur-sm">
+              Tokyo &middot; 44 km walked
+            </span>
+            <div class="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 backdrop-blur-sm" aria-hidden="true">
+              <svg class="h-3.5 w-3.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+              </svg>
+              <span class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/70">Protected</span>
+            </div>
+            <div class="absolute bottom-4 left-4 flex items-end gap-2" aria-hidden="true">
+              <div class="flex flex-col items-center gap-1">
+                <div class="h-2.5 w-20 border-x-2 border-b-2 border-ink/30"></div>
+                <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-ink/50">2 km</span>
+              </div>
+            </div>
+            <span class="absolute bottom-3 right-4 text-[8px] font-medium text-ink/35">&copy; OpenStreetMap contributors</span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ 2. MANIFESTO ============ -->
+  <section class="bg-forest">
+    <div class="mx-auto max-w-3xl px-6 py-24 text-center sm:px-8 md:py-32">
+
+      <h2 class="text-[clamp(2.2rem,4.6vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.04em] text-white balance">
+        Your life is not a feed.
+      </h2>
+
+      <p class="mx-auto mt-6 max-w-2xl text-[17px] leading-[1.75] text-white/65 pretty sm:text-[18px]">
+        Social media asks us to perform our travels for an algorithm, competing for likes instead of enjoying the view.
+      </p>
+
+      <div class="mx-auto mt-11 max-w-xl space-y-3">
+        <p class="text-[clamp(1.25rem,2.4vw,1.75rem)] font-extrabold leading-snug tracking-[-0.025em] text-[#4ED47F] balance">
+          A feed is endless, competitive, and temporary.
+        </p>
+        <p class="text-[clamp(1.25rem,2.4vw,1.75rem)] font-extrabold leading-snug tracking-[-0.025em] text-[#4ED47F] balance">
+          A map is finite, personal, and yours.
+        </p>
+      </div>
+
+      <div class="mx-auto mt-12 h-px w-16 bg-white/20" aria-hidden="true"></div>
+
+      <p class="mx-auto mt-10 max-w-2xl text-[16px] leading-[1.8] text-white/65 pretty sm:text-[17px]">
+        We don't want to turn your life into content. We want to give you a place to record it. Real places, real experiences, and a journey that actually belongs to you.
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-[#F2EADD]">
+    <div class="mx-auto max-w-[1200px] px-6 pb-14 pt-20 sm:px-8 md:pt-24">
+      <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#BE6239]">From people you follow</p>
+          <h2 class="mt-3 text-[clamp(1.6rem,3vw,2.2rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink balance">
+            Journeys, in the order they happened.
+          </h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="no-scrollbar flex snap-x snap-mandatory justify-start gap-4 overflow-x-auto px-5 pb-16 sm:gap-5 sm:px-8 md:pb-20 xl:justify-center"
+         tabindex="0" role="region" aria-label="Recent journeys from people you follow">
+        <article class="flex w-[76vw] shrink-0 snap-col snap-start flex-col sm:w-[300px] lg:w-[228px]">
+          <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white shadow-soft">
+            <header class="flex items-center gap-2 px-3 py-2.5">
+              <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[11.5px] font-semibold leading-tight text-ink">Mara Chen</p>
+                <p class="mt-0.5 truncate text-[10px] leading-tight text-muted">Downtown &middot; 2h</p>
+              </div>
+              <svg class="h-4 w-4 text-ink/25" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </header>
+            <div class="relative aspect-[4/5] overflow-hidden bg-gray-100">
+              <img src="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=70&amp;w=460&amp;auto=format&amp;fit=crop" alt="Downtown" class="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink/70 backdrop-blur-sm">
+                <svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg>Downtown
+              </span>
+            </div>
+            <div class="flex-1 px-3 pb-3 pt-2.5">
+              <div class="flex items-center gap-3.5 text-ink/45">
+                <span class="flex items-center gap-1"><span class="text-brand"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg></span><span class="text-[10.5px] font-medium tabular-nums">184</span></span>
+                <span class="flex items-center gap-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><span class="text-[10.5px] font-medium tabular-nums">12</span></span>
+                <span class="ml-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg></span>
+              </div>
+              <p class="mt-2 min-h-[2.4em] text-[10.5px] leading-snug text-ink/70">First time back since spring. The city sounds different on a Tuesday.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flex w-[76vw] shrink-0 snap-col snap-start flex-col sm:w-[300px] lg:w-[228px]">
+          <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white shadow-soft">
+            <header class="flex items-center gap-2 px-3 py-2.5">
+              <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[11.5px] font-semibold leading-tight text-ink">Hana Mori</p>
+                <p class="mt-0.5 truncate text-[10px] leading-tight text-muted">Ridge trail &middot; 5h</p>
+              </div>
+              <svg class="h-4 w-4 text-ink/25" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </header>
+            <div class="relative aspect-[4/5] overflow-hidden bg-gray-100">
+              <img src="https://images.unsplash.com/photo-1501555088652-021faa106b9b?q=70&amp;w=460&amp;auto=format&amp;fit=crop" alt="Ridge trail" class="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink/70 backdrop-blur-sm">
+                <svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg>Ridge trail
+              </span>
+            </div>
+            <div class="flex-1 px-3 pb-3 pt-2.5">
+              <div class="flex items-center gap-3.5 text-ink/45">
+                <span class="flex items-center gap-1"><span class="text-brand"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg></span><span class="text-[10.5px] font-medium tabular-nums">412</span></span>
+                <span class="flex items-center gap-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><span class="text-[10.5px] font-medium tabular-nums">31</span></span>
+                <span class="ml-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg></span>
+              </div>
+              <p class="mt-2 min-h-[2.4em] text-[10.5px] leading-snug text-ink/70">Golden hour on the last switchback. Nobody else on the trail.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flex w-[76vw] shrink-0 snap-col snap-start flex-col sm:w-[300px] lg:w-[228px]">
+          <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white shadow-soft">
+            <header class="flex items-center gap-2 px-3 py-2.5">
+              <img src="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[11.5px] font-semibold leading-tight text-ink">Ren Ito</p>
+                <p class="mt-0.5 truncate text-[10px] leading-tight text-muted">Night market &middot; 8h</p>
+              </div>
+              <svg class="h-4 w-4 text-ink/25" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </header>
+            <div class="relative aspect-[4/5] overflow-hidden bg-gray-100">
+              <img src="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=70&amp;w=460&amp;auto=format&amp;fit=crop" alt="Night market" class="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink/70 backdrop-blur-sm">
+                <svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg>Night market
+              </span>
+            </div>
+            <div class="flex-1 px-3 pb-3 pt-2.5">
+              <div class="flex items-center gap-3.5 text-ink/45">
+                <span class="flex items-center gap-1"><span class="text-brand"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg></span><span class="text-[10.5px] font-medium tabular-nums">267</span></span>
+                <span class="flex items-center gap-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><span class="text-[10.5px] font-medium tabular-nums">44</span></span>
+                <span class="ml-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg></span>
+              </div>
+              <p class="mt-2 min-h-[2.4em] text-[10.5px] leading-snug text-ink/70">Found the alley with the best noodles. Cost me two hours.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flex w-[76vw] shrink-0 snap-col snap-start flex-col sm:w-[300px] lg:w-[228px]">
+          <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white shadow-soft">
+            <header class="flex items-center gap-2 px-3 py-2.5">
+              <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[11.5px] font-semibold leading-tight text-ink">Ines Kaur</p>
+                <p class="mt-0.5 truncate text-[10px] leading-tight text-muted">Alpine lake &middot; 1d</p>
+              </div>
+              <svg class="h-4 w-4 text-ink/25" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </header>
+            <div class="relative aspect-[4/5] overflow-hidden bg-gray-100">
+              <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=70&amp;w=460&amp;auto=format&amp;fit=crop" alt="Alpine lake" class="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink/70 backdrop-blur-sm">
+                <svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg>Alpine lake
+              </span>
+            </div>
+            <div class="flex-1 px-3 pb-3 pt-2.5">
+              <div class="flex items-center gap-3.5 text-ink/45">
+                <span class="flex items-center gap-1"><span class="text-brand"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg></span><span class="text-[10.5px] font-medium tabular-nums">598</span></span>
+                <span class="flex items-center gap-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><span class="text-[10.5px] font-medium tabular-nums">27</span></span>
+                <span class="ml-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg></span>
+              </div>
+              <p class="mt-2 min-h-[2.4em] text-[10.5px] leading-snug text-ink/70">Woke up to this. Worth the 4am start.</p>
+            </div>
+          </div>
+        </article>
+        <article class="flex w-[76vw] shrink-0 snap-col snap-start flex-col sm:w-[300px] lg:w-[228px]">
+          <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white shadow-soft">
+            <header class="flex items-center gap-2 px-3 py-2.5">
+              <img src="https://images.unsplash.com/photo-1536599018102-9f803c140fc1?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[11.5px] font-semibold leading-tight text-ink">Tom Bevan</p>
+                <p class="mt-0.5 truncate text-[10px] leading-tight text-muted">Old town &middot; 1d</p>
+              </div>
+              <svg class="h-4 w-4 text-ink/25" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </header>
+            <div class="relative aspect-[4/5] overflow-hidden bg-gray-100">
+              <img src="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=70&amp;w=460&amp;auto=format&amp;fit=crop" alt="Old town" class="h-full w-full object-cover" loading="lazy" decoding="async" />
+              <span class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink/70 backdrop-blur-sm">
+                <svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg>Old town
+              </span>
+            </div>
+            <div class="flex-1 px-3 pb-3 pt-2.5">
+              <div class="flex items-center gap-3.5 text-ink/45">
+                <span class="flex items-center gap-1"><span class="text-brand"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg></span><span class="text-[10.5px] font-medium tabular-nums">143</span></span>
+                <span class="flex items-center gap-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><span class="text-[10.5px] font-medium tabular-nums">9</span></span>
+                <span class="ml-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg></span>
+              </div>
+              <p class="mt-2 min-h-[2.4em] text-[10.5px] leading-snug text-ink/70">Walked until the light went. No plan, no destination.</p>
+            </div>
+          </div>
+        </article>
+    </div>
+  </section>
+
+  <!-- ============ 3. HOW IT WORKS ============ -->
+  <section id="how-it-works" class="scroll-mt-24 bg-cream">
+    <div class="mx-auto max-w-[1200px] px-6 py-24 sm:px-8 md:py-32">
+
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 class="text-[clamp(2.1rem,4.4vw,3.4rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-ink balance">
+          Explore. Record. Share.
+        </h2>
+        <p class="mt-5 text-[16px] leading-[1.75] text-muted pretty sm:text-[17px]">
+          Three things, done quietly. No dashboards to maintain, no streaks to break.
+        </p>
+      </div>
+
+      <ul class="mt-14 grid gap-6 sm:mt-16 md:grid-cols-3 md:gap-7">
+
+        <li class="rounded-3xl border border-line bg-white p-8 text-center shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-10">
+          <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand/15">
+            <svg class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8.3 2.8c1.35 0 2.25 1.4 2.25 3.05 0 1.25-.45 2.5-1.25 3.4-.55.65-1.3.95-2 .75-.85-.25-1.35-1.1-1.35-2.25V6.6c0-2.2 1.05-3.8 2.35-3.8Z" />
+              <ellipse cx="7.35" cy="12.1" rx="2" ry="1.3" />
+              <path d="M16.7 8.1c1.35 0 2.25 1.4 2.25 3.05 0 1.25-.45 2.5-1.25 3.4-.55.65-1.3.95-2 .75-.85-.25-1.35-1.1-1.35-2.25v-1.1c0-2.2 1.05-3.85 2.35-3.85Z" />
+              <ellipse cx="15.75" cy="17.35" rx="2" ry="1.3" />
+            </svg>
+          </span>
+          <h3 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-ink">Explore.</h3>
+          <p class="mt-3 text-[15px] leading-[1.75] text-muted pretty">
+            Roam runs quietly in the background. No start button, no tracking metrics. You just live your life and go where your curiosity takes you.
+          </p>
+        </li>
+
+        <li class="rounded-3xl border border-line bg-white p-8 text-center shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-10">
+          <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand/15">
+            <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21.2s7-5.5 7-11.1a7 7 0 1 0-14 0c0 5.6 7 11.1 7 11.1Z" />
+              <circle cx="12" cy="10" r="2.6" />
+            </svg>
+          </span>
+          <h3 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-ink">Record.</h3>
+          <p class="mt-3 text-[15px] leading-[1.75] text-muted pretty">
+            A living diary that draws itself. Every chapter of your life, every trail, and every city you visit, kept in one personal map.
+          </p>
+        </li>
+
+        <li class="rounded-3xl border border-line bg-white p-8 text-center shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-10">
+          <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand/15">
+            <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.6c.53 0 1.03-.29 1.3-.75l.72-1.22c.27-.46.77-.75 1.3-.75h2.96c.53 0 1.03.29 1.3.75l.72 1.22c.27.46.77.75 1.3.75h1.6A2.6 2.6 0 0 1 21 8.6v8.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 17.4Z" />
+              <circle cx="12" cy="13" r="3.4" />
+            </svg>
+          </span>
+          <h3 class="mt-7 text-[22px] font-extrabold tracking-[-0.02em] text-ink">Share.</h3>
+          <p class="mt-3 text-[15px] leading-[1.75] text-muted pretty">
+            Take photos as you normally would. They pin to the exact spot you stood. Share your map with friends to show them where you've been and the joy you found.
+          </p>
+        </li>
+
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 4. THE SOCIAL LAYER ============ -->
+  <section id="together" class="scroll-mt-24 bg-[#F2EADD]">
+    <div class="mx-auto max-w-[1200px] px-6 py-24 sm:px-8 md:py-32">
+
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#BE6239]">Together, not performed</p>
+        <h2 class="mt-5 text-[clamp(2.1rem,4.4vw,3.3rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-ink balance">
+          A map you share, not a feed you perform.
+        </h2>
+        <p class="mt-6 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+          Follow the people you actually travel with. See the routes they walked this morning, swap a trail in a message, and watch a journey unfold in the order it happened &mdash; not in the order an algorithm decided you should see it.
+        </p>
+      </div>
+
+      <ul class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+
+        <!-- 1. home / living map -->
+        <li>
+          <div class="rounded-[1.4rem] border border-[#E4DCCB] bg-white p-2.5 shadow-soft">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[1rem] map-bg" style="background-position:42% 46%">
+              <div class="absolute inset-x-3 top-3 flex gap-1.5">
+                <span class="h-9 w-9 shrink-0 rounded-full bg-white p-[2px] ring-2 ring-brand"><img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-full w-full rounded-full object-cover" /></span><span class="h-9 w-9 shrink-0 rounded-full bg-white p-[2px] ring-2 ring-brand"><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-full w-full rounded-full object-cover" /></span><span class="h-9 w-9 shrink-0 rounded-full bg-white p-[2px] ring-2 ring-brand"><img src="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-full w-full rounded-full object-cover" /></span><span class="h-9 w-9 shrink-0 rounded-full bg-white p-[2px] ring-2 ring-brand"><img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=60&amp;w=80&amp;auto=format&amp;fit=crop" alt="" class="h-full w-full rounded-full object-cover" /></span>
+              </div>
+              <svg viewBox="0 0 200 250" class="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path d="M44 198 C 62 170 82 162 96 138 C 112 110 130 100 152 70" fill="none" stroke="#11A850" stroke-width="3.4" stroke-linecap="round" />
+                <circle cx="44" cy="198" r="4.5" fill="#fff" stroke="#11A850" stroke-width="2.6" />
+                <circle cx="152" cy="70" r="4.5" fill="#11A850" />
+                <circle cx="96" cy="138" r="3" fill="#BE6239" />
+              </svg>
+              <div class="absolute inset-x-3 bottom-3 flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1.5 backdrop-blur-sm">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+                <span class="truncate text-[8.5px] font-semibold text-ink/70">Recording quietly &middot; Privacy Zone</span>
+              </div>
+            </div>
+          </div>
+          <h3 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">The living map</h3>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">
+            Your home screen is the map itself. Paths draw themselves, photos pin where you stood, and friends' recent journeys sit in a ring of stories at the top.
+          </p>
+        </li>
+
+        <!-- 2. feed -->
+        <li>
+          <div class="rounded-[1.4rem] border border-[#E4DCCB] bg-white p-2.5 shadow-soft">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[1rem] bg-white">
+              <div class="flex items-center justify-between border-b border-line px-2.5 py-1.5">
+                <p class="text-[8px] font-bold uppercase tracking-[0.1em] text-ink/60">Following</p>
+                <p class="text-[7.5px] text-muted">Newest first</p>
+              </div>
+              <div class="relative h-[calc(100%-1.75rem)] overflow-hidden">
+                <div class="feed-track"><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">mara.chen</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Hong Kong</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1501555088652-021faa106b9b?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Hong Kong" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:30% 45%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">1,204 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">mara.chen</span> Morning ridge walk before work.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 32 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">2 hours ago</p>
+                  </div><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">ren.ito</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Bangkok</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Bangkok" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:62% 38%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">862 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">ren.ito</span> Quiet alley, best noodles in the city.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 18 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">5 hours ago</p>
+                  </div><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">ines.kaur</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Kyoto</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Kyoto" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:48% 60%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">3,417 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">ines.kaur</span> Temples before the crowds arrive.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 64 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">1 day ago</p>
+                  </div><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">mara.chen</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Hong Kong</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1501555088652-021faa106b9b?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Hong Kong" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:30% 45%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">1,204 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">mara.chen</span> Morning ridge walk before work.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 32 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">2 hours ago</p>
+                  </div><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">ren.ito</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Bangkok</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Bangkok" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:62% 38%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">862 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">ren.ito</span> Quiet alley, best noodles in the city.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 18 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">5 hours ago</p>
+                  </div><div class="pb-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1.5">
+                      <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-6 w-6 rounded-full object-cover ring-1 ring-ink/10" />
+                      <div class="min-w-0 flex-1 leading-none">
+                        <p class="truncate text-[8px] font-bold text-ink">ines.kaur</p>
+                        <p class="mt-0.5 truncate text-[6.5px] text-muted">Kyoto</p>
+                      </div>
+                      <svg class="h-2.5 w-2.5 text-ink/50" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                    </div>
+
+                    <div class="relative bg-gray-100">
+                      <img src="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=70&amp;w=360&amp;auto=format&amp;fit=crop" alt="Kyoto" class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
+                      <span class="absolute bottom-1.5 right-1.5 grid h-5 w-5 place-items-center overflow-hidden rounded-[4px] border border-white/85 map-bg shadow-sm" style="background-position:48% 60%" title="Recorded path"><svg class="h-2.5 w-2.5 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" /></svg></span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 px-2 pt-1.5 text-ink/85">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a7.7 7.7 0 0 1-11.2 7L4.5 19.7l1.3-4.5a7.7 7.7 0 1 1 14.7-3.7Z" /></svg><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3.6 2.9 10.8l7.2 3 3 7.2L21 3.6Z" /></svg>
+                      <span class="ml-auto"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" /></svg></span>
+                    </div>
+                    <p class="px-2 pt-1 text-[7px] font-semibold text-ink">3,417 likes</p>
+                    <p class="px-2 pt-0.5 text-[7px] leading-snug text-ink/75"><span class="font-semibold text-ink">ines.kaur</span> Temples before the crowds arrive.</p>
+                    <p class="px-2 pt-0.5 text-[6.5px] text-muted">View all 64 comments</p>
+                    <p class="px-2 pt-0.5 text-[6px] uppercase tracking-[0.06em] text-muted/80">1 day ago</p>
+                  </div></div>
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent"></div>
+              </div>
+            </div>
+          </div>
+          <h3 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">Friends' posts</h3>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">
+            A feed in strict time order. Post photos the way you already do &mdash; each one keeps the route it was taken on. No ranking, no reach, no algorithm.
+          </p>
+        </li>
+
+        <!-- 3. reels -->
+        <li>
+          <div class="rounded-[1.4rem] border border-[#E4DCCB] bg-white p-2.5 shadow-soft">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[1rem] bg-ink">
+              <img src="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=60&amp;w=420&amp;auto=format&amp;fit=crop" alt="" class="absolute inset-0 h-full w-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-black/25"></div>
+
+              <span class="absolute left-2.5 top-2.5 rounded-full bg-black/45 px-2 py-1 text-[7.5px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+                Ridge Trail &middot; 3.4 km
+              </span>
+
+              <div class="absolute bottom-2.5 left-2.5 right-2.5">
+                <div class="mb-2 flex w-fit items-center gap-1">
+                  <span class="grid h-10 w-7 place-items-center overflow-hidden rounded border border-white/40 map-bg" style="background-position:50% 50%"></span>
+                  <span class="text-[7px] font-medium text-white/80">map</span>
+                </div>
+                <p class="text-[9px] font-bold text-white">@szeo</p>
+                <p class="mt-0.5 text-[7.5px] leading-snug text-white/75">Golden hour on the last switchback.</p>
+              </div>
+
+              <div class="absolute bottom-3 right-2.5 flex flex-col items-center gap-2.5 text-white">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20.4S3.6 15 3.6 9.4A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.7c0 5.6-8.4 11-8.4 11Z" /></svg>
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z" /></svg>
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 3 3 10.5l7 3 3 7L21 3Z" /></svg>
+              </div>
+            </div>
+          </div>
+          <h3 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">Journey clips</h3>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">
+            Short vertical clips that always carry their map. Every clip knows the trail it came from, so a beautiful frame is never just a beautiful frame.
+          </p>
+        </li>
+
+        <!-- 4. messages -->
+        <li>
+          <div class="rounded-[1.4rem] border border-[#E4DCCB] bg-white p-2.5 shadow-soft">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[1rem] bg-white">
+
+              <div class="flex items-center gap-1.5 border-b border-line px-2 py-2">
+                <svg class="h-3 w-3 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7" /></svg>
+                <img src="https://images.unsplash.com/photo-1503899036084-c55cdd92da26?q=60&amp;w=60&amp;auto=format&amp;fit=crop" alt="" class="h-5 w-5 rounded-full object-cover" />
+                <div class="min-w-0 flex-1 leading-none">
+                  <p class="truncate text-[8.5px] font-bold text-ink">Ren Ito</p>
+                  <p class="mt-0.5 text-[7px] font-medium text-brand">Active now</p>
+                </div>
+                <span class="text-ink/50"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5 9 8l-2 2a12 12 0 0 0 6 6l2-2 4.5 2.5v3a2 2 0 0 1-2.2 2A18.5 18.5 0 0 1 3.5 5.7 2 2 0 0 1 5.5 3.5Z" /></svg></span>
+                <span class="ml-1 text-ink/50"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" /><path d="m15.5 12 6-3.4v6.8l-6-3.4Z" /></svg></span>
+              </div>
+
+              <div class="space-y-1.5 px-2 pt-2">
+                <div class="max-w-[78%] rounded-2xl rounded-bl-md bg-[#F1EFEA] px-2 py-1.5">
+                  <div class="relative h-12 overflow-hidden rounded-md map-bg" style="background-position:34% 58%">
+                    <svg viewBox="0 0 200 80" class="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <path d="M20 62 C 52 50 60 28 96 24 C 128 20 150 16 178 10" fill="none" stroke="#11A850" stroke-width="2.6" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                  <p class="mt-1 text-[7px] font-semibold text-ink">Hong Kong Island &middot; 12 km</p>
+                </div>
+
+                <div class="ml-auto w-fit max-w-[70%] rounded-2xl rounded-br-md bg-brand px-2 py-1.5">
+                  <p class="text-[7.5px] leading-snug text-white">Doing this Sunday?</p>
+                </div>
+
+                <div class="flex items-end gap-1">
+                  <img src="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=60&amp;w=140&amp;auto=format&amp;fit=crop" alt="" class="h-11 w-14 rounded-lg object-cover" />
+                  <span class="text-[7px] text-muted">9:41</span>
+                </div>
+
+                <div class="max-w-[78%] rounded-2xl rounded-bl-md bg-[#F1EFEA] px-2 py-1.5">
+                  <p class="text-[7.5px] leading-snug text-ink/75">Sunrise from the ridge. No crowd.</p>
+                </div>
+
+                <div class="ml-auto w-fit max-w-[70%] rounded-2xl rounded-br-md bg-brand px-2 py-1.5">
+                  <p class="text-[7.5px] leading-snug text-white">In. Sending you the route.</p>
+                </div>
+              </div>
+
+              <div class="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-full border border-line px-2 py-1.5">
+                <svg class="h-3 w-3 text-ink/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                <span class="flex-1 text-[7.5px] text-muted">Message&hellip;</span>
+                <svg class="h-3 w-3 text-ink/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" /></svg><svg class="h-3 w-3 text-ink/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="8.5" cy="10" r="1.6" /><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" /></svg>
+              </div>
+            </div>
+          </div>
+          <h3 class="mt-5 text-[16px] font-extrabold tracking-[-0.015em] text-ink">Messages</h3>
+          <p class="mt-2 text-[14px] leading-relaxed text-muted pretty">
+            Send a route, a chapter or a single pin. Plans stay in the chat with the people coming with you, not in a story that vanishes.
+          </p>
+        </li>
+
+      </ul>
+
+      <p class="mt-12 max-w-2xl text-[15px] leading-[1.8] text-muted pretty">
+        And underneath all of it, a profile that is a diary rather than a portfolio: your chapters, the places you recorded, and the map you have been quietly building.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- ============ 5. PRIVACY ZONE ============ -->
+  <section id="privacy" class="scroll-mt-24 bg-white">
+    <div class="mx-auto max-w-[1200px] px-6 py-24 sm:px-8 md:py-32">
+      <div class="grid items-center gap-14 lg:grid-cols-[0.86fr_1.14fr] lg:gap-20">
+
+        <div class="max-w-xl">
+          <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700 ring-1 ring-inset ring-brand/15">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.2 4.6 6.4v5.1c0 4.3 3.1 8 7.4 9.3 4.3-1.3 7.4-5 7.4-9.3V6.4Z" /><path d="m9 12 2.1 2.1L15.2 10" />
+            </svg>
+            Privacy Zone
+          </span>
+
+          <h2 class="mt-7 text-[clamp(2.1rem,4.4vw,3.4rem)] font-extrabold leading-[1.05] tracking-[-0.04em] text-ink balance">
+            Built for your real life.
+          </h2>
+
+          <p class="mt-6 text-[16px] leading-[1.8] text-muted pretty sm:text-[17px]">
+            To truly explore, you have to feel safe. Our Privacy Zone automatically hides the first and last 500 meters of every trip, so your home, your workplace, and your daily routines stay completely private.
+          </p>
+
+          <dl class="mt-10 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-line pt-8">
+            <div>
+              <dt class="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Hidden automatically</dt>
+              <dd class="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">500<span class="ml-1 text-lg font-bold text-muted">m</span></dd>
+              <dd class="mt-1 text-[13px] leading-relaxed text-muted">At the start and end of every trip.</dd>
+            </div>
+            <div>
+              <dt class="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Effort required</dt>
+              <dd class="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">None</dd>
+              <dd class="mt-1 text-[13px] leading-relaxed text-muted">It is on by default, for everyone.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -inset-4 -z-10 rounded-[2rem] bg-brand/[0.06]" aria-hidden="true"></div>
+
+          <div class="overflow-hidden rounded-3xl border border-line bg-white shadow-lift">
+
+            <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
+              <div class="flex items-center gap-2.5">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-brand text-white">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+                  </svg>
+                </span>
+                <p class="text-sm font-semibold text-ink">Privacy Zone</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-brand-700">
+                <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span> On
+              </span>
+            </div>
+
+            <div class="relative aspect-[720/560] w-full">
+              <img src="map-privacy.svg" alt="" aria-hidden="true" width="720" height="560" loading="lazy" decoding="async"
+                   class="h-full w-full object-cover" />
+
+              <svg class="absolute inset-0 h-full w-full" viewBox="0 0 720 560" preserveAspectRatio="xMidYMid slice"
+                   role="img" aria-labelledby="map-title map-desc">
+                <title id="map-title">A city map showing a route with its first and last 500 metres protected</title>
+                <desc id="map-desc">A long green route crosses a street map. Grey dashed circles mark the protected zones at the start and the end. Inside those circles the route is greyed and blurred, so home and the destination stay private. Photographs are pinned along the visible middle of the route.</desc>
+                <defs>
+                  <filter id="pVeil" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="5" />
+                  </filter>
+                  <filter id="pinShadow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#111827" flood-opacity="0.22" />
+                  </filter>
+                  <clipPath id="pp1"><circle cx="198.5" cy="367.5" r="26" /></clipPath>
+                  <clipPath id="pp2"><circle cx="363.6" cy="276.7" r="26" /></clipPath>
+                  <clipPath id="pp3"><circle cx="499.9" cy="147.7" r="26" /></clipPath>
+                </defs>
+
+                <g>
+                  <circle cx="101.0" cy="487.7" r="64" fill="#6B7280" fill-opacity="0.13" />
+                  <circle cx="101.0" cy="487.7" r="64" fill="none" stroke="#6B7280" stroke-opacity="0.55"
+                          stroke-width="2" stroke-dasharray="7 6" />
+                  <circle cx="637.3" cy="80.3" r="64" fill="#6B7280" fill-opacity="0.13" />
+                  <circle cx="637.3" cy="80.3" r="64" fill="none" stroke="#6B7280" stroke-opacity="0.55"
+                          stroke-width="2" stroke-dasharray="7 6" />
+                </g>
+
+                <g filter="url(#pVeil)" opacity="0.95">
+                  <path d="M101.0 487.7 L109.9 424.3" fill="none" stroke="#9CA3AF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M573.9 71.4 L554.4 68.7 L637.3 80.3" fill="none" stroke="#9CA3AF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+                <path d="M109.9 424.3 L111.4 413.4 L190.4 424.5 L201.5 346.0 L279.3 357.0 L290.6 277.1 L362.1 287.1 L372.7 211.8 L455.3 223.4 L466.6 143.0 L542.4 153.6 L554.4 68.7 L573.9 71.4" fill="none" stroke="#11A850" stroke-width="7"
+                      stroke-linecap="round" stroke-linejoin="round" />
+
+                <g>
+                  <circle cx="101.0" cy="487.7" r="20" fill="#fff" stroke="#9CA3AF" stroke-width="2.5" />
+                  <path d="M93.0 488.7 L101.0 480.7 L109.0 488.7" fill="none" stroke="#4B5563"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M96.0 486.7 L96.0 494.7 L106.0 494.7 L106.0 486.7" fill="none"
+                        stroke="#4B5563" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+
+                <g>
+                  <circle cx="637.3" cy="80.3" r="20" fill="#fff" stroke="#11A850" stroke-width="2.5" />
+                  <path d="M632.3 88.3 L632.3 72.3" fill="none" stroke="#11A850"
+                        stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M632.3 72.3 L644.3 72.3 L641.3 77.3 L644.3 82.3 L632.3 82.3 Z"
+                        fill="#11A850" />
+                </g>
+
+                <g class="privacy-pin" style="--d:1.4s" filter="url(#pinShadow)">
+                  <circle cx="198.5" cy="367.5" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="172.5" y="341.5" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp1)" />
+                </g>
+                <g class="privacy-pin" style="--d:1.6s" filter="url(#pinShadow)">
+                  <circle cx="363.6" cy="276.7" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1508009603885-50cf7c579365?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="337.6" y="250.7" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp2)" />
+                </g>
+                <g class="privacy-pin" style="--d:1.9s" filter="url(#pinShadow)">
+                  <circle cx="499.9" cy="147.7" r="30" fill="#fff" />
+                  <image href="https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?q=70&amp;w=130&amp;auto=format&amp;fit=crop" x="473.9" y="121.7" width="52" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#pp3)" />
+                </g>
+
+                <g font-family="Inter, sans-serif">
+                  <rect x="176" y="466" width="176" height="32" rx="16" fill="#FFFFFF" stroke="#E5E7EB" />
+                  <circle cx="195" cy="482" r="8.5" fill="#9CA3AF" />
+                  <rect x="191.8" y="480.8" width="6.4" height="5" rx="1.4" fill="none" stroke="#fff" stroke-width="1.3" />
+                  <path d="M193.2 480.8v-1.3a1.8 1.8 0 0 1 3.6 0v1.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" />
+                  <text x="212" y="486.5" font-size="12.5" font-weight="600" fill="#4B5563">Home &mdash; hidden</text>
+
+                  <rect x="398" y="58" width="158" height="32" rx="16" fill="#FFFFFF" stroke="#E5E7EB" />
+                  <circle cx="417" cy="74" r="4.6" fill="#11A850" />
+                  <text x="431" y="78.5" font-size="12.5" font-weight="600" fill="#4B5563">Journey end</text>
+
+                  <text x="43.0" y="413.7" font-size="10" font-weight="600" fill="#6B7280" fill-opacity=".8" letter-spacing=".8">PROTECTED 500 m</text>
+                  <text x="637.3" y="160.3" font-size="10" font-weight="600" fill="#6B7280" fill-opacity=".8" letter-spacing=".8" text-anchor="middle">PROTECTED 500 m</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line bg-cream px-5 py-4">
+              <span class="inline-flex items-center gap-2 text-[12.5px] font-medium text-muted">
+                <span class="h-0.5 w-6 rounded-full bg-brand" aria-hidden="true"></span> Visible path
+              </span>
+              <span class="inline-flex items-center gap-2 text-[12.5px] font-medium text-muted">
+                <span class="h-0.5 w-6 rounded-full bg-gray-400/60" aria-hidden="true"></span> Protected Zone
+              </span>
+              <span class="ml-auto text-[12.5px] font-semibold text-ink/70">3.4 km recorded</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. FOUNDER NOTE ============ -->
+  <section id="founder" class="bg-cream">
+    <div class="mx-auto max-w-3xl px-6 py-24 text-center sm:px-8 md:py-32">
+
+      <div class="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-white/10 ring-1 ring-line ring-offset-4 ring-offset-cream">
+        <svg class="h-9 w-9 text-gray-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 12.6a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          <path d="M4.6 20.2a7.4 7.4 0 0 1 14.8 0 .6.6 0 0 1-.6.7H5.2a.6.6 0 0 1-.6-.7Z" />
+        </svg>
+      </div>
+
+      <h2 class="mt-9 text-[clamp(2.1rem,4.4vw,3.4rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-ink balance">
+        Why I'm building Roam.
+      </h2>
+
+      <blockquote class="mx-auto mt-8 max-w-2xl">
+        <p class="text-[17px] leading-[1.85] text-muted pretty sm:text-[18px]">
+          I've been traveling for years, and I wanted a way to record my life's journey&mdash;every chapter, every place. Not a highlight reel to perform on, but a living map that grows with me. I believe real experience matters more than output. So I'm building Roam: a map that records your paths and keeps your photos in their place. If you value the journey itself, you're exactly who I'm building for.
+        </p>
+        <footer class="mt-8">
+          <cite class="text-[17px] font-extrabold not-italic tracking-[-0.01em] text-brand">&mdash; Szeo, Founder</cite>
+        </footer>
+      </blockquote>
+
+    </div>
+  </section>
+
+  <!-- ============ 6. FAQ ============ -->
+  <section id="faq" class="bg-white">
+    <div class="mx-auto max-w-3xl px-6 py-24 sm:px-8 md:py-32">
+
+      <div class="text-center">
+        <h2 class="text-[clamp(2rem,4vw,3rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-ink balance">
+          Before you ask.
+        </h2>
+        <p class="mt-5 text-[16px] leading-[1.75] text-muted pretty sm:text-[17px]">
+          The things people want to know before they trust a map with their life.
+        </p>
+      </div>
+
+      <div class="mt-12 border-t border-line sm:mt-14">
+
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            Do I have to press start?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            No. Roam runs quietly in the background and records your paths as you live. There is no start button, no stop button, and no tracking metrics to check.
+          </p>
+        </details>
+
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            What counts as a chapter?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            Any stretch of life with its own shape: the city you lived in, a year you travelled, a trail you kept returning to. Each one gets its own map, kept alongside the others.
+          </p>
+        </details>
+
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            Who can see my map?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            Only the people you share it with. Nothing is public by default, there is no feed, and there are no followers to collect.
+          </p>
+        </details>
+
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            How does the Privacy Zone work in practice?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            Roam hides the first and last 500 meters of every trip, so the route begins and ends out of sight. It is on by default, and it applies to maps you share as well as your own.
+          </p>
+        </details>
+
+        <!-- CONFIRM BEFORE LAUNCH: the two answers below are product commitments, not yet measured. -->
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            Will it drain my battery?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            Recording a path costs far less than the maps you use for live turn-by-turn navigation. Roam is built around low-power background location rather than constant live sharing, and we will publish measured battery figures before launch.
+          </p>
+        </details>
+
+        <details class="group border-b border-line">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-left text-[17px] font-bold tracking-[-0.015em] text-ink transition hover:text-brand">
+            What happens when I have no signal?
+            <svg class="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </summary>
+          <p class="pb-6 pr-9 text-[16px] leading-[1.8] text-muted pretty">
+            A day off-grid should not leave a hole in your map. Paths are recorded on your device first and sync when you are connected again.
+          </p>
+        </details>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 7. FOOTER ============ -->
+<footer id="waitlist" class="scroll-mt-24 bg-forest text-white">
+  <div class="mx-auto max-w-[1200px] px-6 pt-16 sm:px-8 md:pt-20">
+
+    <div class="grid gap-12 border-b border-white/15 pb-14 md:grid-cols-2 md:items-center md:gap-16">
+      <div>
+        <h2 class="max-w-md text-[clamp(1.8rem,3.4vw,2.6rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-white balance">
+          Be first to explore with Roam.
+        </h2>
+        <p class="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
+          Join the waitlist and we'll send you one email when your map is ready.
+        </p>
+      </div>
+
+      <div class="w-full md:max-w-md md:justify-self-end">
+        <form data-waitlist action="#" method="post" class="flex flex-col gap-3 sm:flex-row">
+          <div class="hidden" aria-hidden="true">
+            <label for="footer-gotcha">Leave this field empty</label>
+            <input id="footer-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <div class="sm:flex-1">
+            <label for="footer-email" class="sr-only">Email address</label>
+            <input id="footer-email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"
+              class="h-14 w-full rounded-full border border-white/25 bg-white/10 px-6 text-[15px] text-white shadow-sm transition placeholder:text-white/50 hover:border-white/50 focus:border-white focus:bg-white/15 focus:outline-none focus:ring-4 focus:ring-white/20" />
+          </div>
+          <button type="submit" class="h-14 shrink-0 rounded-full bg-brand px-8 text-[15px] font-semibold text-white shadow-green transition duration-300 hover:-translate-y-0.5 hover:bg-brand-600 active:translate-y-0">
+            Join Waitlist
+          </button>
+        </form>
+
+        <div data-waitlist-status role="status" class="hidden mt-3 rounded-2xl bg-white/10 px-5 py-4">
+          <p data-status-text class="text-sm font-medium text-white"></p>
+          <button type="button" data-waitlist-reset class="mt-1.5 text-[12.5px] font-semibold text-white/80 underline underline-offset-4 hover:text-white">Use a different email</button>
+        </div>
+
+        <p class="mt-3 text-[13px] text-white/60">Launching soon. One email when it's ready.</p>
+      </div>
+    </div>
+
+    <div class="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+
+      <div class="sm:col-span-2 lg:col-span-1">
+        <a href="index.html#top" class="flex items-center gap-2.5" aria-label="Roam home">
+          <span class="grid h-9 w-9 place-items-center rounded-[11px] bg-brand">
+            <svg class="h-[22px] w-[22px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M11 23c0-3.2 2.1-4.4 4.5-5.4 2.3-1 4-2 4-4.5 0-2.1-1.6-3.6-3.9-3.6-2 0-3.5 1.1-4 2.8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="21.4" cy="13.4" r="1.9" fill="#fff" />
+            </svg>
+          </span>
+          <span class="text-[19px] font-extrabold tracking-[-0.02em] text-white">ROAM</span>
+        </a>
+        <p class="mt-5 max-w-xs text-[14px] leading-relaxed text-white/60">
+          A living map and life recorder. Record your paths, keep every chapter, share the journey.
+        </p>
+      </div>
+
+      <nav aria-label="Product">
+        <h3 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">Product</h3>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="#how-it-works" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Features</a></li>
+          <li><a href="privacy.html" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Privacy</a></li>
+          <li><a href="#waitlist" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Waitlist</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Legal">
+        <h3 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">Legal</h3>
+        <ul class="mt-5 space-y-3 text-[15px]">
+          <li><a href="terms.html" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Terms of Service</a></li>
+          <li><a href="privacy.html" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Privacy Policy</a></li>
+          <li><a href="about.html#contact" class="text-white/80 transition hover:text-white hover:underline underline-offset-4">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <h3 class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/50">Social</h3>
+        <ul class="mt-5 flex items-center gap-3">
+          <li>
+            <a href="https://x.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on X">
+              <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.6 3h3.2l-7 8 8.2 10h-6.4l-5-6.1-5.7 6.1H2.7l7.4-8.4L2.3 3h6.6l4.5 5.6L17.6 3Zm-1.1 16.1h1.8L7.6 4.8H5.7l10.8 14.3Z" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://instagram.com" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Instagram">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.1" cy="6.9" r="1.1" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://threads.net" rel="noopener noreferrer" target="_blank" class="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-forest" aria-label="Roam on Threads">
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3.2c-4.9 0-8.2 3.4-8.2 8.6 0 5.4 3.2 9 8.4 9 3.9 0 6.3-1.9 6.3-4.6 0-2.4-1.8-4-4.4-4-2.4 0-3.9 1.3-3.9 2.9 0 1.3 1 2.2 2.4 2.2 1.9 0 3.4-1.6 3.4-4.5 0-2.6-1.5-4.4-4.3-4.4" />
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center justify-between gap-4 border-t border-white/15 py-7 text-[13px] text-white/50 sm:flex-row">
+      <p>&copy; 2026 Roam. All rights reserved.</p>
+      <p class="flex items-center gap-2">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 10.5V7.8a4 4 0 0 1 8 0v2.7" /><rect x="3" y="10.5" width="11" height="8.5" rx="2.5" />
+        </svg>
+        Privacy Zone on by default.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var toggle = document.querySelector('[data-nav-toggle]');
+    var menu = document.getElementById('mobile-menu');
+    var iconOpen = toggle && toggle.querySelector('[data-icon-open]');
+    var iconClose = toggle && toggle.querySelector('[data-icon-close]');
+
+    function setMenu(open) {
+      if (!toggle || !menu) return;
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.classList.toggle('hidden', !open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+      document.body.classList.toggle('overflow-hidden', open);
+      document.body.classList.toggle('lg:overflow-auto', open);
+    }
+
+    if (toggle && menu) {
+      toggle.addEventListener('click', function () {
+        setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+      });
+
+      menu.addEventListener('click', function (event) {
+        if (event.target.closest('a')) setMenu(false);
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+          setMenu(false);
+          toggle.focus();
+        }
+      });
+
+      var desktop = window.matchMedia('(min-width: 1024px)');
+      var onChange = function (e) { if (e.matches) setMenu(false); };
+      if (desktop.addEventListener) desktop.addEventListener('change', onChange);
+      else if (desktop.addListener) desktop.addListener(onChange);
+    }
+
+    document.querySelectorAll('form[data-waitlist]').forEach(function (form) {
+      var status = form.parentElement.querySelector('[data-waitlist-status]');
+      var statusText = status && status.querySelector('[data-status-text]');
+      var reset = status && status.querySelector('[data-waitlist-reset]');
+      var input = form.querySelector('input[type="email"]');
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        var honey = form.querySelector('input[name="_gotcha"]');
+        if (honey && honey.value) return;
+
+        form.hidden = true;
+        if (status) {
+          if (statusText) {
+            statusText.textContent = "You're on the list. We'll email " + input.value.trim() + " the moment Roam opens.";
+          }
+          status.classList.remove('hidden');
+        }
+      });
+
+      if (reset) {
+        reset.addEventListener('click', function () {
+          status.classList.add('hidden');
+          form.hidden = false;
+          form.reset();
+          input.focus();
+        });
+      }
+    });
+  })();
+</script>
+
+
+<script>
+  (function () {
+    var section = document.getElementById('top');
+    var world = document.querySelector('[data-zoom-world]');
+    var city = document.querySelector('[data-zoom-city]');
+    if (!section || !world || !city) return;
+
+    var walks = Array.prototype.slice.call(document.querySelectorAll('[data-walk]'));
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var wide = window.matchMedia('(min-width: 1024px)');
+    var lens = walks.map(function (p) {
+      var len = p.getTotalLength ? p.getTotalLength() : 1000;
+      p.style.setProperty('--len', len);
+      return len;
+    });
+
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+    function ease(t) { return t * t * (3 - 2 * t); }
+    function span(p, a, b) { return clamp((p - a) / (b - a), 0, 1); }
+
+    var ticking = false;
+
+    function paint() {
+      ticking = false;
+      var rect = section.getBoundingClientRect();
+      var total = section.offsetHeight - window.innerHeight;
+      var p = total > 0 ? clamp(-rect.top / total, 0, 1) : 0;
+
+      var out = span(p, 0.12, 0.58);
+      var inn = span(p, 0.36, 0.86);
+
+      world.style.transform = 'scale(' + (1 + ease(out) * 0.9) + ')';
+      world.style.opacity = String(1 - ease(out));
+
+      city.style.opacity = String(ease(inn));
+      city.style.transform = 'scale(' + (1.06 - ease(inn) * 0.06) + ')';
+
+      var draw = span(p, 0.60, 1.0);
+      for (var i = 0; i < walks.length; i++) {
+        var local = clamp(draw * 1.5 - (i / walks.length) * 0.5, 0, 1);
+        walks[i].style.strokeDashoffset = String(lens[i] * (1 - local));
+      }
+    }
+
+    function onScroll() {
+      if (!ticking) { ticking = true; window.requestAnimationFrame(paint); }
+    }
+
+    if (reduce.matches || !wide.matches) return;
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+  })();
+</script>
+
+<!--
+  PHOTO SLOTS — every image below is a placeholder from Unsplash.
+  Swap the photo-XXXX id for your own asset. Positions are geographic and already correct.
+
+  HERO GLOBE PINS (lat/lon are real; the photo should show that place)
+    alps      45.92,  6.87  -> ridge / alpine landscape
+    istanbul  41.01, 28.98  -> street or skyline
+    delhi     28.61, 77.21  -> street scene
+    hongkong  22.32,114.17  -> harbour / dense city
+    tokyo     35.68,139.69  -> night street
+
+  TOKYO CITY PINS (positions on the Shibuya map, ~1.45 m per unit)
+    352,402   - near the station, street level
+    628,466   - night street
+    487,690   - downtown block
+    742,604   - older side street
+
+  STRIP (manifesto -> 5 frames): downtown, ridge, night market, alpine lake, old town
+-->
+</body>
+</html>
